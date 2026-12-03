@@ -1,9 +1,29 @@
 # Roadmap
 
+## Beta.1 transport candidate
+
+The source candidate provides bounded MTP1 messages, request/response
+correlation, sequential flows under one transport-session grant, and a
+radio-backed client/server example. It is the first application-facing layer
+above the frozen flow.
+
+Before a beta tag:
+
+1. Independently review grant replay, flow-ID reuse, message correlation,
+   deadline and byte-budget refusal paths.
+2. Run a real two-endpoint request/reply campaign on the currently supported
+   Heltec USB and SX1262 HAT paths.
+3. Add a clean installation and wheel/source-archive validation record for the
+   exact beta source.
+4. Add an installable provisioning/runbook path that does not expose keys or
+   private deployment state.
+5. Decide whether the first beta keeps sequential request/reply or adds
+   concurrent stream/socket semantics before publication.
+
 Alpha.6 has two independent verified 65,536-byte LoRa results at
 **4,003.905** and **4,059.722 useful B/s** including sender process startup.
-Sustained performance, field range, energy/EIRP and broader qualification
-remain unproven.
+The beta.1 work builds on that transport. Sustained performance, field range,
+energy/EIRP and broader field qualification remain unproven.
 
 ## Current status
 

@@ -74,6 +74,7 @@
       1
     ],
     "service_kinds": [
+      "application",
       "internet",
       "sage_federation",
       "knowledge",
@@ -101,6 +102,10 @@
       ],
       "protected_message": [
         "protected_message_v2"
+      ],
+      "application": [
+        "byte_credit",
+        "selective_ack_32"
       ]
     },
     "live_vs_finite": "A finite one-send candidate that lacks incremental_stream/half_close must refuse Internet/SAGE negotiation. Capability claims require trusted local adapter provenance and authenticated remote transcript; these records do not implement those features."
@@ -146,7 +151,7 @@
   },
   "routing": {
     "change": "A locally admitted carrier/profile/route-generation change invalidates outstanding reservations and old compact lookups, resets retry timing from the new measured profile, and retains or tightens original application/authority deadlines. No route mutator, retry engine or reservation ledger is implemented in this increment.",
-    "priority": "Local policy maps Internet,SAGE andprotected messages tointeractive, knowledge tobulk. Remote priority/control labels are not metadata fields. Trusted receipt/control rate limits belong toMT04.",
+    "priority": "Local policy maps Internet,SAGE,application andprotected messages tointeractive, knowledge tobulk. Remote priority/control labels are not metadata fields. Trusted receipt/control rate limits belong toMT04.",
     "outcomes": [
       "refused_by_scheduler_before_send",
       "refused_by_carrier_queue_before_send",

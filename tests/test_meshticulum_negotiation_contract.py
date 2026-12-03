@@ -49,7 +49,7 @@ LOCAL_LIMITS = {
     "max_retry_attempts": 8, "max_flows": 8, "max_flows_per_peer": 2,
     "max_total_frames": 8192, "max_control_bytes": 48, "sack_bits": 32,
 }
-SERVICE_NAMES = ["internet", "knowledge", "protected_message", "sage_federation"]
+SERVICE_NAMES = ["application", "internet", "knowledge", "protected_message", "sage_federation"]
 FEATURE_NAMES = ["byte_credit", "half_close", "incremental_stream",
                  "protected_message_v2", "selective_ack_32", "verified_object_resume"]
 
@@ -145,6 +145,7 @@ def refused(rig, code, **changes):
     (ServiceKind.SAGE, TrafficClass.INTERACTIVE),
     (ServiceKind.KNOWLEDGE, TrafficClass.BULK),
     (ServiceKind.MESSAGE, TrafficClass.INTERACTIVE),
+    (ServiceKind.APPLICATION, TrafficClass.INTERACTIVE),
 ])
 def test_admitted_service_intersects_bounds_with_independent_text_arithmetic(kind, traffic):
     rig = Rig(kind)

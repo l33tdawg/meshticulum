@@ -56,6 +56,13 @@ retains the evidence and claim boundaries.
 
 For an application on your own hardware, the [public file example](../examples/README.md) composes the existing finite workers, crypto, journals and verified chunks without Lantern or SAGE imports. Its [app-only flashing guide](FLASHING.md) uses the pinned esptool interface and a separately checked current rollback. These examples do not provision a fleet or supply native product authority.
 
+For a bounded application request/reply rather than a file, the
+[`message_service.py` example](../examples/message_service.py) keeps one
+approved radio session open while `MessageSession` creates fresh admitted
+request and response flows. See the
+[beta.1 transport contract](BETA1_TRANSPORT.md). It still consumes an
+operator-provisioned transport-session grant and current radio admission.
+
 The actual finite [radio node and service entry](https://github.com/l33tdawg/sage-lantern/tree/codex/meshticulum-boundary/software/meshticulum-integration/src/lantern_meshticulum/bench), [TCP entry](https://github.com/l33tdawg/sage-lantern/blob/codex/meshticulum-boundary/software/meshticulum-integration/src/lantern_meshticulum/ip/node.py) and pilot controller live in Lantern's `software/meshticulum-integration`. Its [firmware/runtime tooling](https://github.com/l33tdawg/sage-lantern/tree/codex/meshticulum-boundary/firmware/meshticulum-bench) owns product bundle builds, provisioning, staging, flashing and rollback. Meshticulum's explicit-input compile recipe does not duplicate those deployment scripts.
 
 Lantern supplies current host/boot/service facts, independent adjacent-link keys, original resource deadlines and its native owner before dispatch. A finite radio job needs an exclusive worker, a separately provisioned grant and bounded disarm. A finite TCP job must authorize socket setup and independently bind the actual endpoints. Building or installing their runtime bundle grants neither radio nor connection authority.

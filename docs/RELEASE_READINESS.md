@@ -1,4 +1,28 @@
-# Meshticulum alpha release status
+# Meshticulum release status
+
+## 1.0.0-beta.1 — unreleased candidate
+
+The beta.1 source candidate adds a public MTP1 request/reply transport,
+transport-session grants, sequential request/reply flow composition, paired
+endpoint provisioning, durable revocation and a runnable radio example. It
+does not change the frozen MT05 flow or firmware wire protocol.
+
+Release gates still open:
+
+- independent review of the new transport-session authority path;
+- physical A/B request/reply execution using the exact beta source;
+- clean wheel and normalized source archive reproduction;
+- beta artifact manifests, checksums and publication records;
+- targeted hardware coverage for at least the currently supported Heltec USB
+  and Orange Pi SX1262 HAT paths;
+- explicit owner approval for a beta tag and publication.
+
+Until those gates close, `1.0.0b1` is a source candidate and must not be
+presented as a published release.
+
+The integrated candidate must pass the complete current suite, frozen-flow,
+documentation, website, benchmark and repository-boundary controls. Those are
+source controls, not the outstanding physical beta campaign.
 
 ## 1.0.0-alpha.6 — 2026-12-06
 

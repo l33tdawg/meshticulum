@@ -53,6 +53,7 @@ SERVICE_FEATURES = {
     ServiceKind.SAGE: frozenset({Feature.INCREMENTAL_STREAM, Feature.HALF_CLOSE}),
     ServiceKind.KNOWLEDGE: frozenset({Feature.OBJECT_RESUME}),
     ServiceKind.MESSAGE: frozenset({Feature.PROTECTED_MESSAGE_V2}),
+    ServiceKind.APPLICATION: frozenset(),
 }
 
 
@@ -134,7 +135,7 @@ class Capabilities:
             integer(version, 1, 255, "invalid_versions")
         if tuple(sorted(set(self.versions))) != self.versions:
             raise ContractError("invalid_versions")
-        _enum_tuple(self.services, ServiceKind, 4, "invalid_services")
+        _enum_tuple(self.services, ServiceKind, 5, "invalid_services")
         _enum_tuple(self.features, Feature, 6, "invalid_features")
         # The encoder already sorts these sets. Keep accepted immutable values
         # canonical too, so persistence and transcript digests identify one value.

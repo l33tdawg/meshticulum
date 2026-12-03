@@ -81,7 +81,21 @@ A `PeerID` is the full chain identifier and 32-byte signing-key identifier. A `S
 
 The service grant binds the exact peers, host boot, radio profile, object size and digest, service format and original application expiry. It is claimed once. Dispatch holds the grant's revocation lock together with the broker/owner checks through the bounded attempt. Replacing files, retiring the grant, losing the owner, changing boot or crossing an original epoch or monotonic deadline refuses new work.
 
-Service kinds and traffic classes are local policy. Public knowledge is bulk; protected messages are interactive. A remote label cannot promote traffic to the control lane or authorize a backhaul service. Internet and SAGE federation appear in the contract vocabulary, but the current finite runner does not implement their required live incremental stream and half-close behavior. A raw transport stream also does not replace SAGE's pinned TLS and federation authorization.
+The beta.1 `meshticulum.transport-session.v1` plan is a separate admitted form.
+It binds both peers, the radio profile, session nonce, original expiry, message
+count, per-message size and total-byte budget, but deliberately does not pin
+every later message digest. Odd flow IDs carry initiator requests and even flow
+IDs carry responder replies under the same session secret and attempt journal.
+Only one exchange is active at a time. See [the beta.1 transport](BETA1_TRANSPORT.md)
+for the state machine and refusal boundaries.
+
+Service kinds and traffic classes are local policy. Public knowledge is bulk;
+protected messages and application transport are interactive. A remote label
+cannot promote traffic to the control lane or authorize a backhaul service.
+Internet and SAGE federation appear in the contract vocabulary, but the current
+finite runner does not implement their required live incremental stream and
+half-close behavior. A raw transport stream also does not replace SAGE's pinned
+TLS and federation authorization.
 
 ## Reliable flow and radio attempts are different state machines
 

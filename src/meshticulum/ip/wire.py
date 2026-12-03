@@ -26,7 +26,7 @@ HEADER=struct.Struct('!2sBBB16sQH')
 PREFIX=struct.Struct('!I')
 TAG_BYTES=16
 MAX_PACKET=4096
-FORMATS={'MR1.request':ServiceKind.KNOWLEDGE,'MR1.response':ServiceKind.KNOWLEDGE,'LME.binary':ServiceKind.MESSAGE,'MPF2.record':ServiceKind.MESSAGE}
+FORMATS={'MR1.request':ServiceKind.KNOWLEDGE,'MR1.response':ServiceKind.KNOWLEDGE,'LME.binary':ServiceKind.MESSAGE,'MPF2.record':ServiceKind.MESSAGE,'MTP1.request':ServiceKind.APPLICATION,'MTP1.response':ServiceKind.APPLICATION}
 
 
 class IpError(WireError):

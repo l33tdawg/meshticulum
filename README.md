@@ -6,7 +6,10 @@
 
 A [SAGE Foundation](https://sage-foundation.net/) project, created and maintained by [Dhillon Andrew Kannabhiran (@l33tdawg)](https://github.com/l33tdawg). Part of the broader [SAGE project](https://github.com/l33tdawg/sage/).
 
-**Experimental `1.0.0-alpha.6` (`1.0.0a6`).** See [release status](docs/RELEASE_READINESS.md) for artifact validation and the exact measured scope. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).
+**Beta.1 transport candidate (`1.0.0b1`, unreleased).** See
+[beta.1 application transport](docs/BETA1_TRANSPORT.md) for the new
+request/reply API and [release status](docs/RELEASE_READINESS.md) for the
+published alpha.6 and remaining qualification. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).
 
 Alpha.6 turns the authenticated fast turn-end experiment into a measured
 public implementation. Two independent 65,536-byte Unit B -> Unit A LoRa
@@ -70,6 +73,7 @@ without owning a radio or making an RF decision.
 | What you want to do | Start with | Useful result |
 | --- | --- | --- |
 | Try the SDK offline (**Level 0**) | [Testers' Guide](docs/TESTER_GUIDE.md#1-try-it-on-your-computer) | The signed-resource demo and its `Verified public chunk: 287 bytes` result |
+| Try the beta.1 API offline (**Level 0**) | [Beta.1 application transport](docs/BETA1_TRANSPORT.md) | `python examples/message_service_loopback.py` prints a correlated JSON response |
 | Reproduce the firmware build (**Level 1**) | [Firmware recipe](docs/FIRMWARE_RECIPE.md) | `SOURCE.json`, `BUILD.json` and target output hashes |
 | Install on a spare matching board (**Level 2**) | [Device setup](docs/DEVICE_SETUP.md) | Exact board/image identity, inspection and recovery result |
 | Check app-only update and rollback (**Level 3**) | [Flashing and rollback](docs/FLASHING.md) | Current/backup correspondence and the completed rollback check |
@@ -80,6 +84,24 @@ tracks the ladder and claim boundaries. Open a separate
 [tester report](https://github.com/l33tdawg/meshticulum/issues/new?template=tester-report.yml)
 for each result or failure. Level 5 field, mixed-path and loss/resume work is
 project-operated and is not part of the initial community campaign.
+
+### Application transport in this candidate
+
+```python
+from meshticulum.transport import MessageClient
+
+client = MessageClient(exchange)
+reply = client.request(
+    b'{"station_id":"EHN-DEMO-01"}',
+    content_type="application/json",
+    deadline=monotonic_deadline,
+)
+```
+
+`exchange(request, response_limit, deadline)` is the carrier boundary.
+`MessageSession` supplies the radio implementation over an approved transport
+session grant, with odd/even request/response flow IDs and one worker kept
+across the exchange. See [Beta.1 application transport](docs/BETA1_TRANSPORT.md).
 
 ## SAGE project family
 
@@ -261,6 +283,7 @@ A Lantern device service run needs Lantern's separately provisioned finite grant
 | `src/meshticulum/contracts` | Peer, service, session, route, limit and deadline contracts |
 | `src/meshticulum/scheduler` | Admission, attempt settlement and medium budgeting |
 | `src/meshticulum/flow` | Accepted bounded reliable-flow and finite-port candidate |
+| `src/meshticulum/transport` | MTP1 messages, request/reply clients and sequential radio sessions |
 | `src/meshticulum/bench` | Authenticated frames, journals, reusable workers and public service composition |
 | `src/meshticulum/ip` | Authenticated TCP prototype, bounded stream budgets and replay state |
 | `src/meshticulum/resources` | Signed public packs, block exchange, verified cache and path policy |

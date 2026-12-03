@@ -1,5 +1,12 @@
 # Encrypted files on your own radio hardware
 
+For an application request/reply rather than a file, start with
+[`message_service.py`](message_service.py) and the
+[beta.1 transport guide](../docs/BETA1_TRANSPORT.md). It keeps one approved
+radio session open for both directions and exchanges bounded MTP1 messages
+through the unchanged reliable flow. It does not turn the radio into a TCP
+socket or provision a grant.
+
 [`radio_file.py`](radio_file.py) composes the existing public SDK. It uses
 ChaCha20-Poly1305 DATA and ACK frames, durable nonce/replay state, durable attempt
 reservations, bounded reliable flow, and verified file chunks. It imports no

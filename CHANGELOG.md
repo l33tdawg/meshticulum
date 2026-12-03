@@ -1,5 +1,24 @@
 # Release notes
 
+## 1.0.0-beta.1 (`1.0.0b1`) — unreleased candidate
+
+Beta.1 introduces the first application-facing Meshticulum transport:
+
+- strict MTP1 request and response messages with bounded binary bodies,
+  content-type metadata and request/response correlation;
+- carrier-neutral `MessageClient` and `MessageServer` APIs;
+- sequential request/reply sessions over the unchanged frozen MT05 flow;
+- a fresh odd/even flow pair for each application exchange;
+- one `meshticulum.transport-session.v1` grant covering bounded message count,
+  message size and total bytes without pinning every later message digest;
+- release of the shared radio worker, attempt journal and authenticated replay
+  store across both directions of one session;
+- a runnable radio example and machine-readable transport specification.
+
+The radio firmware protocol is unchanged. The beta still requires
+operator-provisioned grants and does not claim a byte-stream socket, concurrent
+streams, discovery, routing, Raspberry Pi/E22 support or physical acceptance.
+
 ## 1.0.0-alpha.6 (`1.0.0a6`) — 2026-12-06
 
 Adds an opt-in authenticated fast turn-end implementation. A distinct v12

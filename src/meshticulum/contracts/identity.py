@@ -66,6 +66,7 @@ class ServiceKind(str, Enum):
     SAGE = "sage_federation"
     KNOWLEDGE = "knowledge"
     MESSAGE = "protected_message"
+    APPLICATION = "application"
 
 
 @dataclass(frozen=True, slots=True)
