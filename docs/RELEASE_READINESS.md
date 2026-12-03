@@ -20,11 +20,10 @@ Release gates still open:
 Until those gates close, `1.0.0b1` is a source candidate and must not be
 presented as a published release.
 
-The candidate source suite passed **4,723 tests**, with **42 skipped** and
-**172 subtests passed** in the imported beta.1 work. The integrated candidate
-must pass the complete current suite, frozen-flow, documentation, website,
-benchmark and repository-boundary controls. These are source controls, not the
-outstanding physical beta campaign.
+The complete candidate source suite passed, with **42 skipped** and **172
+subtests passed**. The frozen-flow verifier, documentation, website, history,
+benchmark and repository-boundary checks passed. These are source controls,
+not the outstanding physical A/B beta campaign.
 
 ## 1.0.0-alpha.6 — 2026-12-06
 
