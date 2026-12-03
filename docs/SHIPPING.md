@@ -1,0 +1,118 @@
+# Shipping Meshticulum and Lantern
+
+The project is out of open-ended alpha exploration. From December onward,
+changes must close a concrete shipping gate or fix a demonstrated release
+blocker.
+
+## Release position
+
+The current source candidate is **Meshticulum 1.0.0b1**. It adds the first
+application-facing MTP1 request/reply transport over the unchanged reliable
+radio flow. The latest published artifact remains alpha.5 until a beta tag and
+artifacts are explicitly approved.
+
+The January Lantern target is a product deadline, not a reason to relabel
+source controls as physical acceptance. Meshticulum is ready to freeze only
+when both endpoints prove the exact candidate on supported hardware and the
+release artifact set is reproducible.
+
+## January critical path
+
+### 1. Freeze the transport API — complete
+
+- MTP1 request and response wire format.
+- `MessageClient`, `MessageServer` and sequential `MessageSession`.
+- Bounded message count, size, total bytes, frames and original expiry.
+- One radio worker and replay/attempt state across both directions.
+- No raw socket, concurrent stream or discovery claim in beta.1.
+
+### 2. Prove one real message exchange — release blocker
+
+Run the exact beta source on two supported endpoints. The minimum accepted
+campaign is:
+
+1. Heltec V4 USB to Heltec V4 USB, one request and one response.
+2. Orange Pi 5 Plus SX1262 HAT to Heltec V4, one request and one response.
+3. Retain exact firmware identities, request/response hashes, flow IDs,
+   attempt journals, delivery receipts, deadline and cleanup evidence.
+4. Run one loss/retry case and one expired/revoked refusal.
+5. Prove both radios disarm and all owned descriptors close.
+
+A source-model test, a single authenticated ACK or a carrier success string is
+not physical acceptance.
+
+### 3. Provisioning and recovery — release blocker
+
+Provide a documented operator flow that:
+
+- generates fresh peer/session IDs and pairwise secrets;
+- writes owner-private `0700` grant directories and `0600` files;
+- refuses reuse and never prints the secret;
+- records firmware identity, admission policy and host boot;
+- supports revocation and recovery from `UNKNOWN`;
+- explains update and rollback without claiming live-service safety.
+
+### 4. Release artifacts — release blocker
+
+Run the manual **Release candidate** workflow or:
+
+```sh
+python -m pip install '.[dev]' build
+python tools/build_release.py --output release-candidate
+```
+
+The builder requires a clean source commit, runs the source suite and release
+checks, creates a wheel and normalized source archive, validates package
+boundaries, and writes `RELEASE_MANIFEST.json` plus `SHA256SUMS`.
+
+The source archive includes the radio firmware source and pinned build recipe.
+The beta distribution does not include prebuilt MCU binaries unless their
+source/object/relink/notice review is completed separately.
+
+### 5. Clean installation — release blocker
+
+Install the exact wheel in a fresh Python 3.11 and 3.12 environment, verify:
+
+```sh
+python -I -c "from importlib.metadata import version; import meshticulum; print(version('meshticulum')); print(meshticulum.__file__)"
+python examples/message_service_loopback.py
+```
+
+Then confirm the installed package does not import Lantern or the SAGE SDK.
+
+### 6. Documentation and go/no-go
+
+The public quickstart must get a new user from a supported radio and approved
+grant files to one request and response without reading internal qualification
+history. Retain a compatibility table and an explicit unsupported list.
+
+The January go/no-go review requires:
+
+- physical A/B message evidence on the exact candidate;
+- clean installed-wheel evidence;
+- reproducible wheel/source hashes;
+- firmware inputs and notices;
+- provisioning, revocation and rollback runbooks;
+- no unresolved P0 transport defect;
+- owner approval for the tag and release publication.
+
+## Stop doing
+
+- Do not expand the transport API merely because another abstraction is
+  interesting.
+- Do not call alpha experiments “shipping” features.
+- Do not infer field readiness from near-bench or source-model results.
+- Do not bundle unreviewed prebuilt firmware.
+- Do not tag or publish from a dirty or unreproducible tree.
+- Do not make a Lantern January date override an unmet transport gate.
+
+## Allowed beta.1 work
+
+- Physical validation fixes with an exact failing reproduction.
+- Provisioning and recovery tooling.
+- Supported-board integration.
+- Installation, upgrade, rollback and diagnostics.
+- Release automation, checksums, manifests and documentation.
+- Security review of the transport-session authority.
+
+Anything else waits until after the shipping candidate is qualified.

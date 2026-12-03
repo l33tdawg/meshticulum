@@ -1,0 +1,25 @@
+name: Release candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install '.[dev]' build
+      - run: python tools/build_release.py --output release-candidate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meshticulum-release-candidate
+          path: release-candidate/
+          if-no-files-found: error

@@ -8,7 +8,8 @@ A [SAGE Foundation](https://sage-foundation.net/) project, created and maintaine
 
 **Beta.1 transport candidate (`1.0.0b1`, unreleased).** See
 [beta.1 application transport](docs/BETA1_TRANSPORT.md) for the new
-request/reply API and [release status](docs/RELEASE_READINESS.md) for the
+request/reply API, [shipping plan](docs/SHIPPING.md) for the January release
+critical path, and [release readiness](docs/RELEASE_READINESS.md) for the
 published alpha.6 and remaining qualification. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).
 
 Alpha.6 turns the authenticated fast turn-end experiment into a measured

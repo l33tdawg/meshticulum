@@ -8,6 +8,7 @@ Meshticulum brings bounded radio transfers, authenticated service boundaries and
 | --- | --- |
 | [Project preview](PROJECT_PREVIEW.md) | The public source and website scope, measured claims and published alpha |
 | [Roadmap](ROADMAP.md) | Current evidence, the published alpha scope and plans after alpha |
+| [Shipping plan](SHIPPING.md) | The January critical path, release blockers and beta.1 freeze policy |
 | [Repository history](REPOSITORY_HISTORY.md) | Preserved extraction history and the current Meshticulum/Lantern boundary |
 | [Attribution and project family](PROJECT_FAMILY.md) | SAGE Foundation stewardship, the main SAGE repository and the separate Lantern product repository |
 | [Why Meshticulum](WHY.md) | The gap we are trying to close and the priorities drawn from embedded radio meshes and secure networking |
@@ -40,7 +41,7 @@ Start with [installation and the standalone test command](../README.md#install-a
 | [Lantern's SAGE integration](SAGE_INTEGRATION.md) | Understand the separate owning repository for protected capture, replay and private inbox admission |
 | [Extraction and provenance](EXTRACTION.md) | Trace code to its original snapshot, inspect frozen flow pins or understand package bridges |
 | [Coordinated public pilot](HARDWARE_PILOT.md) | Follow native provisioning, relay provenance, publisher verification and the remaining physical checks |
-| [Alpha release status](RELEASE_READINESS.md) | Check alpha.6 artifacts and hardware evidence, earlier releases and remaining qualification |
+| [Release readiness](RELEASE_READINESS.md) | Check beta.1 candidate gates, alpha.6 artifacts and retained qualification |
 | [Third-party inventory](THIRD_PARTY.md) | Identify runtime and firmware dependencies and outstanding redistribution requirements |
 | [Repository instructions](../AGENTS.md) | Change transport or integration behavior while preserving its contracts and writer ownership |
 | [Frozen flow history](../src/meshticulum/flow/README.md) | Inspect the accepted candidate's revisions, invariants and historical source controls |

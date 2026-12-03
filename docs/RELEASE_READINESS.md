@@ -1,4 +1,4 @@
-# Meshticulum release status
+# Meshticulum release readiness
 
 ## 1.0.0-beta.1 — unreleased candidate
 
