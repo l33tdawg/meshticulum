@@ -1,0 +1,155 @@
+# Transport-session provisioning
+
+`meshticulum-transport-provision` creates the two local grant directories used
+by `MessageSession`. It is a filesystem tool: it does not contact a radio,
+enroll a peer, discover a station, approve an antenna or prove a host fact.
+
+## Inputs
+
+You need:
+
+- independent initiator and responder `PeerID` values;
+- each endpoint's current host boot UUID;
+- the exact radio profile for both endpoints;
+- a country and explicitly reviewed antenna confirmation;
+- original issue time and a finite duration;
+- message, byte and frame budgets.
+
+Read each host boot UUID locally:
+
+```sh
+cat /proc/sys/kernel/random/boot_id
+```
+
+Write the shared radio profile as a private JSON object. Use mode `0600` or
+`0400`, owner-only:
+
+```sh
+chmod 600 radio-profile.json
+```
+
+For LoRa, the object contains the existing seven `RadioProfile` fields. For
+GFSK125 or GFSK250, pass the corresponding `--radio-modem` selector and that
+profile's exact fields. Profile validation constructs and encodes the admitted
+profile before any grant is published.
+
+## Create both endpoints
+
+```sh
+meshticulum-transport-provision create \
+  --output /secure/handoff/ehn-pair-20261203 \
+  --initiator-unit ehn-a \
+  --responder-unit ehn-b \
+  --initiator-chain ehn-private \
+  --initiator-agent "$INITIATOR_AGENT_ID" \
+  --responder-chain ehn-private \
+  --responder-agent "$RESPONDER_AGENT_ID" \
+  --initiator-boot-id "$INITIATOR_BOOT_ID" \
+  --responder-boot-id "$RESPONDER_BOOT_ID" \
+  --profile-json radio-profile.json \
+  --country MY \
+  --antenna-confirmed \
+  --duration-seconds 600 \
+  --max-message-bytes 4096 \
+  --max-messages 8 \
+  --max-total-bytes 32768 \
+  --max-frames 512
+```
+
+`--antenna-confirmed` is a claim entered only after the physical antenna and
+regional configuration have been reviewed for each endpoint. The command does
+not verify that claim.
+
+The output is created only if it does not already exist:
+
+```text
+ehn-pair-20261203/
+  PROVISIONING.json
+  initiator/
+    grant.json       0600
+    secret.bin       0600
+    active           0600
+  responder/
+    grant.json       0600
+    secret.bin       0600
+    active           0600
+```
+
+The directory must be created under an owner-private parent. Both
+`secret.bin` files contain the same fresh 32-byte pairwise secret. The secret
+is not printed and is not included in `PROVISIONING.json`.
+
+The command writes a staging directory and renames it into place only after all
+files fsync. On failure it removes only its newly created staging directory.
+
+## Handoff
+
+Move the initiator directory only to the initiator machine and the responder
+directory only to the responder machine through a protected management
+channel. Do not send both directories to one completed appliance.
+
+Before starting the message service, verify on each host:
+
+```sh
+stat -c '%a %U %n' grant.json secret.bin active
+sha256sum grant.json
+```
+
+The `grant.json` hash must match the corresponding hash in
+`PROVISIONING.json`. The secret file must remain `0600`. A copied alias,
+different secret or changed plan is not a replacement grant.
+
+## Run one message exchange
+
+Start the responder first, then the initiator:
+
+```sh
+# Responder
+python examples/message_service.py \
+  --grant-directory ./responder --grant-sha256 "$RESPONDER_GRANT_SHA256" \
+  --response response.json --request-output received-request.json ...
+
+# Initiator
+python examples/message_service.py \
+  --grant-directory ./initiator --grant-sha256 "$INITIATOR_GRANT_SHA256" \
+  --request request.json --response-output received-response.json ...
+```
+
+See [Beta.1 application transport](BETA1_TRANSPORT.md) for the common hardware
+arguments, radio ownership and delivery boundaries.
+
+## Revoke
+
+Retire one endpoint grant without deleting its evidence:
+
+```sh
+meshticulum-transport-provision revoke --directory ./initiator
+```
+
+The command takes the grant's exclusive lock, changes `active` to
+`retired\n`, and fsyncs it. Preserve `grant.json`, `secret.bin`, attempt
+journals and replay state for audit according to local retention policy.
+
+## Rotation and recovery
+
+- Create a new output directory for every new session. Never overwrite or reuse
+  a consumed grant directory.
+- Do not copy `started`, `attempts.db`, `wire.db` or journal owner files into a
+  new grant.
+- An `UNKNOWN` device outcome remains charged and fences that worker. Do not
+  “fix” it by deleting the journal. Record the evidence, retire the grant and
+  follow the owner's recovery procedure.
+- A fresh grant after expiry creates new wire state; it does not restore or
+  refund the old operation.
+- Revoke both sides when retiring a session, even if one side never transmitted.
+
+## Current limits
+
+- This command does not provision the operating system, device permissions or
+  firmware.
+- It does not prove that either boot UUID is current after handoff. The
+  receiving runtime checks the live boot identity when it opens the grant.
+- It does not pre-authorize one exact message digest. The session plan instead
+  authorizes an explicit count, size and total-byte budget under one expiry.
+  Every flow still requires live peer, profile, route, owner, replay and
+  deadline checks.

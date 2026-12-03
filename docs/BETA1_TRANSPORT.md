@@ -143,6 +143,10 @@ inner flow frame, and may not exceed 16,384 bytes.
 The complete machine-readable contract is
 [`src/meshticulum/transport/SPEC.json`](../src/meshticulum/transport/SPEC.json).
 
+Use the create-only [transport provisioning tool](TRANSPORT_PROVISIONING.md) to
+generate paired endpoint grant directories, verify private permissions and
+retire grants without deleting audit evidence.
+
 ## Radio example
 
 [`examples/message_service.py`](../examples/message_service.py) runs one

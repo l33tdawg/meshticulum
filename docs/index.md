@@ -31,6 +31,7 @@ Start with [installation and the standalone test command](../README.md#install-a
 | --- | --- |
 | [Tester guide](TESTER_GUIDE.md) | Try the desktop example, build firmware, choose a flashing path and report a result |
 | [Beta.1 application transport](BETA1_TRANSPORT.md) | Exchange bounded request/reply messages over an admitted radio session |
+| [Transport provisioning](TRANSPORT_PROVISIONING.md) | Create paired grants, protect the shared secret and revoke a session |
 | [Contributing](../CONTRIBUTING.md) | Choose a tester, documentation or offline source contribution and run the review checks |
 | [Transport source update](TRANSPORT_SOURCE_UPDATE.md) | Review the GFSK, byte-bundle and opaque-relay source additions and their qualification limits |
 | [Signed radio file example](../examples/BUNDLE.md) | Compose the existing MB1 service for five-part 100 kB transfer under independently approved grants |

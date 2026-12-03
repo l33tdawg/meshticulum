@@ -11,6 +11,8 @@ Beta.1 introduces the first application-facing Meshticulum transport:
 - a fresh odd/even flow pair for each application exchange;
 - one `meshticulum.transport-session.v1` grant covering bounded message count,
   message size and total bytes without pinning every later message digest;
+- a create-only paired-endpoint provisioning CLI with private output modes,
+  hidden shared-secret generation, exact grant hashes and durable revocation;
 - release of the shared radio worker, attempt journal and authenticated replay
   store across both directions of one session;
 - a runnable radio example and machine-readable transport specification.

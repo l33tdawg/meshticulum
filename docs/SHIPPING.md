@@ -52,6 +52,12 @@ Provide a documented operator flow that:
 - supports revocation and recovery from `UNKNOWN`;
 - explains update and rollback without claiming live-service safety.
 
+The source candidate now includes the create-only
+[transport provisioning tool](TRANSPORT_PROVISIONING.md), paired endpoint
+layout, exact grant hashes, hidden secret generation, durable revocation and
+create-only publishing. It still needs an end-to-end operator rehearsal on the
+supported hardware before this gate closes.
+
 ### 4. Release artifacts — release blocker
 
 Run the manual **Release candidate** workflow or:

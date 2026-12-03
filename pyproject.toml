@@ -25,6 +25,7 @@ Repository = "https://github.com/l33tdawg/meshticulum"
 
 [project.scripts]
 meshticulum-seed = "meshticulum.resources.lamplighter:main"
+meshticulum-transport-provision = "meshticulum.transport.provision:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
