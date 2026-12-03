@@ -41,6 +41,9 @@ campaign is:
 A source-model test, a single authenticated ACK or a carrier success string is
 not physical acceptance.
 
+Use the [MTP1 hardware acceptance procedure](TRANSPORT_ACCEPTANCE.md) and retain
+the verifier receipt with both endpoint records.
+
 ### 3. Provisioning and recovery — release blocker
 
 Provide a documented operator flow that:
@@ -101,6 +104,10 @@ The January go/no-go review requires:
 - provisioning, revocation and rollback runbooks;
 - no unresolved P0 transport defect;
 - owner approval for the tag and release publication.
+
+Use the [beta.1 release notes](BETA1_RELEASE_NOTES.md) for public copy and the
+[publication handoff](BETA1_PUBLICATION.md) for the exact tag, draft release,
+checksum and owner-approval sequence.
 
 ## Stop doing
 

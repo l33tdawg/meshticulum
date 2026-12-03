@@ -93,11 +93,15 @@ Before starting the message service, verify on each host:
 ```sh
 stat -c '%a %U %n' grant.json secret.bin active
 sha256sum grant.json
+meshticulum-transport-provision inspect --directory .
 ```
 
 The `grant.json` hash must match the corresponding hash in
 `PROVISIONING.json`. The secret file must remain `0600`. A copied alias,
 different secret or changed plan is not a replacement grant.
+
+`inspect` is read-only and does not create `started`, open a radio or consume
+the grant.
 
 ## Run one message exchange
 

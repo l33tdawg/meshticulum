@@ -12,7 +12,7 @@ import pytest
 
 from meshticulum.bench.authority import RunAuthority
 from meshticulum.contracts.identity import PeerID
-from meshticulum.transport.provision import provision, revoke
+from meshticulum.transport.provision import inspect, provision, revoke
 from tests.radio_profiles import SOURCE_ADMISSION, profile_for
 from tests.test_meshticulum_bench_runtime import BOOT
 
@@ -143,6 +143,18 @@ def test_provisioned_endpoint_can_be_revoked_durably(tmp_path):
     result = revoke(directory)
     assert result["status"] == "retired"
     assert (directory / "active").read_bytes() == b"retired\n"
+
+
+def test_inspect_reads_private_grant_without_consuming_it(tmp_path):
+    make(tmp_path)
+    directory = tmp_path / "fleet-session" / "initiator"
+    before = (directory / "grant.json").read_bytes()
+    result = inspect(directory)
+    assert result["status"] == "active"
+    assert result["session_id"] == "12" * 16
+    assert result["secret_present"] is True
+    assert (directory / "grant.json").read_bytes() == before
+    assert not (directory / "started").exists()
 
 
 def test_provisioning_cli_creates_a_verified_pair(tmp_path):

@@ -324,6 +324,42 @@ def revoke(directory):
     return {"directory": str(directory), "status": "retired"}
 
 
+def inspect(directory):
+    """Inspect one grant without consuming it or opening a radio."""
+    directory = Path(directory).absolute()
+    _own_private_directory(directory)
+    grant_raw = _read_private(directory / "grant.json", 16384)
+    secret = _read_private(directory / "secret.bin", 32)
+    active = _read_private(directory / "active", 16)
+    plan = json.loads(grant_raw)
+    require(
+        type(plan) is dict
+        and plan.get("schema") == SCHEMA
+        and type(plan.get("transport")) is dict
+        and plan["transport"].get("protocol") == "MTP1",
+        "invalid_transport_grant",
+    )
+    require(len(secret) == 32 and secret != bytes(32), "invalid_session_secret")
+    require(active in (b"active\n", b"retired\n"), "invalid_active_marker")
+    _profile(plan.get("profile"), plan.get("radio_modem"))
+    PeerID(**plan["local_peer"])
+    PeerID(**plan["initiator"])
+    PeerID(**plan["responder"])
+    return {
+        "directory": str(directory),
+        "grant_sha256": sha256(grant_raw),
+        "session_id": plan["session_id"],
+        "generation": plan["generation"],
+        "unit": plan["unit"],
+        "host_boot_id": plan["host_boot_id"],
+        "issued_epoch_us": plan["issued_epoch_us"],
+        "expires_epoch_us": plan["expires_epoch_us"],
+        "transport": plan["transport"],
+        "status": "active" if active == b"active\n" else "retired",
+        "secret_present": True,
+    }
+
+
 def parser():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -351,6 +387,8 @@ def parser():
     create.add_argument("--generation", type=lambda text: bytes.fromhex(text))
     close = commands.add_parser("revoke", help="durably retire one endpoint grant")
     close.add_argument("--directory", type=Path, required=True)
+    inspect_command = commands.add_parser("inspect", help="read grant status without consuming it")
+    inspect_command.add_argument("--directory", type=Path, required=True)
     return parser
 
 
@@ -358,6 +396,9 @@ def main():
     args = parser().parse_args()
     if args.command == "revoke":
         print(json.dumps(revoke(args.directory), sort_keys=True))
+        return
+    if args.command == "inspect":
+        print(json.dumps(inspect(args.directory), sort_keys=True))
         return
     profile = json.loads(_read_private(args.profile_json.absolute(), 8192))
     issued = args.issued_epoch_us if args.issued_epoch_us is not None else time.time_ns() // 1000

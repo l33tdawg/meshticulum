@@ -9,6 +9,8 @@ Meshticulum brings bounded radio transfers, authenticated service boundaries and
 | [Project preview](PROJECT_PREVIEW.md) | The public source and website scope, measured claims and published alpha |
 | [Roadmap](ROADMAP.md) | Current evidence, the published alpha scope and plans after alpha |
 | [Shipping plan](SHIPPING.md) | The January critical path, release blockers and beta.1 freeze policy |
+| [Beta.1 release notes](BETA1_RELEASE_NOTES.md) | Public-scope summary and installation entry point for the candidate |
+| [Beta.1 publication handoff](BETA1_PUBLICATION.md) | Exact evidence, tag, draft-release and approval sequence |
 | [Repository history](REPOSITORY_HISTORY.md) | Preserved extraction history and the current Meshticulum/Lantern boundary |
 | [Attribution and project family](PROJECT_FAMILY.md) | SAGE Foundation stewardship, the main SAGE repository and the separate Lantern product repository |
 | [Why Meshticulum](WHY.md) | The gap we are trying to close and the priorities drawn from embedded radio meshes and secure networking |
@@ -32,6 +34,7 @@ Start with [installation and the standalone test command](../README.md#install-a
 | [Tester guide](TESTER_GUIDE.md) | Try the desktop example, build firmware, choose a flashing path and report a result |
 | [Beta.1 application transport](BETA1_TRANSPORT.md) | Exchange bounded request/reply messages over an admitted radio session |
 | [Transport provisioning](TRANSPORT_PROVISIONING.md) | Create paired grants, protect the shared secret and revoke a session |
+| [MTP1 hardware acceptance](TRANSPORT_ACCEPTANCE.md) | Verify two endpoint records as one physical request/reply exchange |
 | [Contributing](../CONTRIBUTING.md) | Choose a tester, documentation or offline source contribution and run the review checks |
 | [Transport source update](TRANSPORT_SOURCE_UPDATE.md) | Review the GFSK, byte-bundle and opaque-relay source additions and their qualification limits |
 | [Signed radio file example](../examples/BUNDLE.md) | Compose the existing MB1 service for five-part 100 kB transfer under independently approved grants |

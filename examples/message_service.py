@@ -14,6 +14,7 @@ import math
 from pathlib import Path
 import time
 
+from meshticulum import __version__
 from meshticulum.bench.attempts import AttemptJournal
 from meshticulum.bench.authority import RunAuthority
 from meshticulum.bench.hat_worker import HATWorker, journal_binding as hat_binding
@@ -158,8 +159,14 @@ def run(args):
             base.publish(args.response_output, message.body)
             result = {
                 "role": "initiator",
+                "request_message_id": session.pending_request.message_id.hex(),
+                "response_message_id": message.message_id.hex(),
+                "correlation_id": message.correlation_id.hex(),
+                "request_content_type": session.pending_request.content_type,
                 "request_flow_id": session.result.request_flow_id,
                 "response_flow_id": session.result.response_flow_id,
+                "request_sha256": base.sha(session.pending_request.body),
+                "request_bytes": len(session.pending_request.body),
                 "response_bytes": len(message.body),
                 "response_content_type": message.content_type,
                 "response_sha256": base.sha(message.body),
@@ -170,15 +177,43 @@ def run(args):
             base.publish(args.request_output, request.body)
             result = {
                 "role": "responder",
+                "request_message_id": request.message_id.hex(),
+                "response_message_id": session.pending_response.message_id.hex(),
+                "correlation_id": session.pending_response.correlation_id.hex(),
                 "request_flow_id": session.result.request_flow_id,
                 "response_flow_id": session.result.response_flow_id,
                 "request_bytes": len(request.body),
                 "request_content_type": request.content_type,
                 "request_sha256": base.sha(request.body),
+                "response_bytes": len(session.pending_response.body),
+                "response_content_type": session.pending_response.content_type,
+                "response_sha256": base.sha(session.pending_response.body),
                 "request_output": str(args.request_output),
             }
+        result.update({
+            "schema": "meshticulum.transport-hardware-run.v1",
+            "meshticulum_version": __version__,
+            "grant_sha256": base.sha(raw),
+            "grant_digest": authority.grant.digest.hex(),
+            "session_id": authority.grant.session.session_id.hex(),
+            "generation": authority.grant.session.session_generation.hex(),
+            "unit": plan["unit"],
+            "host_boot_id": plan["host_boot_id"],
+            "initiator": plan["initiator"],
+            "responder": plan["responder"],
+            "radio_modem": modem,
+            "profile_sha256": base.sha(json.dumps(
+                plan["profile"], sort_keys=True, separators=(",", ":")
+            ).encode()),
+            "firmware_identity": version,
+            "interface": args.interface,
+            "device_identity_sha256": (
+                base.sha(args.usb_serial.encode()) if args.usb_serial is not None else None
+            ),
+        })
         result["attempt_journal"] = journal.snapshot()
         result["transport"] = session.snapshot()
+    result["cleanup_completed"] = True
     return result
 
 
