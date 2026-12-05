@@ -1,5 +1,22 @@
 # Release notes
 
+## Unreleased
+
+Adds an opt-in authenticated fast turn-end source experiment. A distinct v12
+policy, v2 route capability and `MBT4` firmware capability select a 20 ms
+reverse guard only after the exact final DATA request already marked as the
+train tail. Non-marker, non-tail, retry, refusal and uncertain paths retain the
+100 ms floor. Queue depth, host-pending depth, deadline, crypto, flow, debt and
+replay behavior are unchanged.
+The firmware feature is a separately hash-checked build patch enabled only by
+`--fast-turn-end`; the default installed `mtb1-5f064e6a31` application identity
+remains unchanged.
+
+The retained Alpha.5 trace suggests removing up to 1.040 seconds of repeated
+reverse turns across 13 marker boundaries. That calculation remains below
+4,000 B/s by itself and is not a measured result; fresh physical qualification
+is required.
+
 ## 1.0.0-alpha.5 (`1.0.0a5`) — 2026-11-13
 
 Alpha.5 adds opt-in authenticated DATA end-of-turn markers, bounded train32

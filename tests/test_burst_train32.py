@@ -1,8 +1,11 @@
 """New local capability, bounded static host slots and explicit turn lifecycle."""
 from dataclasses import replace
 import pytest
-from meshticulum.bench.burst_protocol import (POLICY_TRAIN24,POLICY_TRAIN32,CAPABILITY24,CAPABILITY_TRAIN32,
- policy_for_train32,validate_policy,capability_request_body,check_capability)
+from meshticulum.bench.burst_protocol import (
+ POLICY_TRAIN24,POLICY_TRAIN32,POLICY_TRAIN32_FAST_TURN,CAPABILITY24,
+ CAPABILITY_TRAIN32,CAPABILITY_TRAIN32_FAST_TURN,policy_for_train32,
+ policy_for_train32_fast_turn,validate_policy,capability_request_body,
+ check_capability)
 from meshticulum.bench.burst_worker import BurstSerialWorker
 from meshticulum.bench.serial_protocol import Frame,Message
 from meshticulum.bench.linux_hat import HardwareError
@@ -19,10 +22,22 @@ def test_exact_new_policy_and_old_firmware_refused_before_arm():
  with pytest.raises((HardwareError,BurstContractError)):w.discover(expected_board_id=1,expected_version=VERSION)
  assert c.attempts==c.arm_request==0 and w.journal is None
  with pytest.raises(BurstContractError):check_capability(Frame(Message.BURST_CAPABILITIES_REPLY,BOOT,1,CAPABILITY24),boot=BOOT,request=1,depth=8,train_frames=32)
+ assert policy_for_train32_fast_turn()==dict(POLICY_TRAIN32,schema='meshticulum.data-burst-policy.v12',reverse_listen_us=20000)
+ assert capability_request_body(8,train_frames=32,fast_turn=True)==b'\x08\x20\x01'
+ assert CAPABILITY_TRAIN32_FAST_TURN[:7]==b'MBT4\x08\x20\x07'
+ assert int.from_bytes(CAPABILITY_TRAIN32_FAST_TURN[21:25],'big')==20000
+ with pytest.raises(BurstContractError):check_capability(Frame(Message.BURST_CAPABILITIES_REPLY,BOOT,1,CAPABILITY_TRAIN32),boot=BOOT,request=1,depth=8,train_frames=32,fast_turn=True)
+ c=Channel(train_depth=8,train_frames=32,profile=SF5);w=BurstSerialWorker(c,policy=POLICY_TRAIN32_FAST_TURN)
+ with pytest.raises((HardwareError,BurstContractError)):w.discover(expected_board_id=1,expected_version=VERSION)
+ assert c.attempts==c.arm_request==0 and w.journal is None
 
 @pytest.mark.parametrize('change',[dict(host_pending_limit=4),dict(host_pending_limit=True),dict(max_depth=3),dict(train_frames=33),dict(explicit_turn_retirement=False),dict(max_hold_us=2000001),dict(inter_packet_rx_us=4999),dict(reverse_listen_us=99999)])
 def test_no_relaxed_policy(change):
  with pytest.raises(BurstContractError):validate_policy(dict(POLICY_TRAIN32,**change))
+
+@pytest.mark.parametrize('change',[dict(reverse_listen_us=100000),dict(reverse_listen_us=20001),dict(reverse_listen_us=True),dict(train_frames=24)])
+def test_fast_turn_policy_is_exact(change):
+ with pytest.raises(BurstContractError):validate_policy(dict(POLICY_TRAIN32_FAST_TURN,**change))
 
 def test_three_slots_and_empty_release_cannot_refresh_deadline(setup):
  w,c,j,_=setup(profile=SF5,train_depth=8,train32=True)

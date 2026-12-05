@@ -45,6 +45,12 @@ terminal-repair prerequisites, eight physical slots and logical window 32, but
 sets `train_frames: 12`. It uses the new exact capability and OPEN selector
 below; no earlier policy silently acquires the longer train.
 
+The explicit [v12 authenticated fast turn-end experiment](FAST_TURN_END.md)
+retains train32 but changes `reverse_listen_us` to 20000. Capability `MBT4` and
+a three-byte OPEN selector bind the firmware. A DATA command may then mark its
+exact request as a candidate fast tail. The MCU uses 20 ms only if that request
+is the actual drained tail; every other path retains 100 ms.
+
 The record participates in the original shared route/grant digest. It permits
 only locally classified DATA ciphertext. Queue acceptance is an irrevocably
 charged in-flight carrier handover: accepted ciphertext may start before its

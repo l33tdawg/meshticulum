@@ -14,7 +14,8 @@ from .burst_protocol import (CAPABILITY, CANCEL, TOKEN, INTER_PACKET_RX_US,
     REVERSE_LISTEN_US, MIN_MCU_RATE_PPM, CLOCK_MARGIN_US, BurstEvent, BurstStatus,
     ClockSnapshot, OpenBinding, ack_frame, check_capability, data_frame,
     open_frame, query_frame, validate_policy, policy_depth, capability_for_depth,
-    capability_request_body, policy_train_frames, policy_dynamic_train)
+    capability_request_body, policy_train_frames, policy_dynamic_train,
+    policy_fast_turn, policy_reverse_listen_us)
 from .linux_hat import HardwareError, require
 from .host_timing import Phase, phase, timed
 from .serial_protocol import Frame, Message, Outcome, RadioProfile, SerialError, TxEvidence
@@ -38,6 +39,8 @@ class BurstSerialWorker(SerialWorker):
         self._burst_policy = tuple(sorted(copied.items()))
         self._depth = policy_depth(copied)
         self._train_frames = policy_train_frames(copied)
+        self._fast_turn = policy_fast_turn(copied)
+        self._reverse_listen_us = policy_reverse_listen_us(copied)
         self._host_pending_limit = copied.get("host_pending_limit", self._depth)
         self._explicit_turn_retirement = copied.get("explicit_turn_retirement", False)
         self._burst_capability = None
@@ -147,7 +150,7 @@ class BurstSerialWorker(SerialWorker):
         pending = sum(record['descriptor'].estimated_airtime_us + START_GUARD_US
                       + INTER_PACKET_RX_US for record in self._physical.values()
                       if record['event'] is None or record['event'].stage not in TERMINAL)
-        cooldown = REVERSE_LISTEN_US
+        cooldown = self._reverse_listen_us
         if self.last_burst_status is not None:
             cooldown = max(cooldown, self.last_burst_status.next_start_us
                            - self.last_burst_status.now_us)
@@ -217,14 +220,26 @@ class BurstSerialWorker(SerialWorker):
         request = secrets.randbits(63) or 1
         deadline = self.channel.monotonic() + 1
         self._send(Frame(Message.BURST_CAPABILITIES, identity.boot, request,
-                         capability_request_body(self._depth, train_frames=self._train_frames)), deadline)
+                         capability_request_body(
+                             self._depth, train_frames=self._train_frames,
+                             fast_turn=self._fast_turn)), deadline)
         reply = self._wait(request, deadline)
-        check_capability(reply, boot=identity.boot, request=request, depth=self._depth, train_frames=self._train_frames)
-        self._burst_capability = (identity, capability_for_depth(self._depth, train_frames=self._train_frames))
+        check_capability(
+            reply, boot=identity.boot, request=request, depth=self._depth,
+            train_frames=self._train_frames, fast_turn=self._fast_turn)
+        self._burst_capability = (
+            identity,
+            capability_for_depth(
+                self._depth, train_frames=self._train_frames,
+                fast_turn=self._fast_turn))
         return identity
 
     def _capability(self):
-        require(self._burst_capability == (self.identity, capability_for_depth(self._depth, train_frames=self._train_frames))
+        require(self._burst_capability == (
+                    self.identity,
+                    capability_for_depth(
+                        self._depth, train_frames=self._train_frames,
+                        fast_turn=self._fast_turn))
                 and self._burst_capability[0] is self.identity
                 and type(self.profile) is RadioProfile,
                 'burst_firmware_capability_changed')
@@ -232,7 +247,9 @@ class BurstSerialWorker(SerialWorker):
                 and policy_train_frames(dict(self._burst_policy)) == self._train_frames
                 and type(self._host_pending_limit) is int
                 and dict(self._burst_policy).get("host_pending_limit", self._depth) == self._host_pending_limit
-                and dict(self._burst_policy).get("explicit_turn_retirement", False) is self._explicit_turn_retirement,
+                and dict(self._burst_policy).get("explicit_turn_retirement", False) is self._explicit_turn_retirement
+                and policy_fast_turn(dict(self._burst_policy)) is self._fast_turn
+                and policy_reverse_listen_us(dict(self._burst_policy)) == self._reverse_listen_us,
                 'burst_policy_changed')
 
     def _sample_clock(self):
@@ -268,13 +285,15 @@ class BurstSerialWorker(SerialWorker):
                                     self.profile.encode(board_id=self.identity.board_id))
             token = self.journal.command_request()
             frame = open_frame(self.identity.boot, token, context, self._arm_request, end,
-                               depth=self._depth, train_frames=self._train_frames)
+                               depth=self._depth, train_frames=self._train_frames,
+                               fast_turn=self._fast_turn)
             self._live()
             deadline = self.channel.monotonic() + .2
             self._send(frame, deadline)
             reply = self._wait(token, deadline)
             self._open = OpenBinding.from_frame(reply, boot=self.identity.boot,
-                request=token, expected_body=frame.body, depth=self._depth, train_frames=self._train_frames)
+                request=token, expected_body=frame.body, depth=self._depth,
+                train_frames=self._train_frames, fast_turn=self._fast_turn)
             self.assert_drained()
             require(not self.fenced, 'burst_native_fenced')
         except BaseException:
@@ -441,7 +460,9 @@ class BurstSerialWorker(SerialWorker):
                                            'authority_changed_before_write', None)
                 self._forget(request)
                 return AttemptResult(request, 'NOT_SENT', reservation, None)
-            frame = data_frame(self.identity.boot, self._open.token, descriptor, packet)
+            frame = data_frame(
+                self.identity.boot, self._open.token, descriptor, packet,
+                fast_turn=turn_end is not None and self._fast_turn)
             deadline = min(self.deadline, self.channel.monotonic() + .25)
             if turn_end is not None:
                 self.validate_turn_end(turn_end)

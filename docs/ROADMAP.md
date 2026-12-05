@@ -27,6 +27,14 @@ retained, including across separately authorized recovery.
 
 [Measured configuration and limits](../benchmarks/2026-11-13-alpha5-file64/README.md).
 
+Source now contains an opt-in [authenticated fast turn-end experiment](FAST_TURN_END.md).
+Policy v12 and firmware capability `MBT4` reduce the native reverse guard only
+after the exact final request already marked as the train32 tail. The retained
+trace suggests up to 1.040 seconds saved across 13 reverse boundaries, which is
+still just below the 4 kB/s target by itself. No physical fast-turn result
+exists; the non-marker 100 ms floor, 5 ms receive interval, 2 s deadline,
+queue-eight and host-pending-three limits remain unchanged.
+
 
 ## Alpha.4 and earlier measured history
 

@@ -4,8 +4,9 @@ import argparse,json
 from types import SimpleNamespace
 from pathlib import Path
 import pytest
-from meshticulum.bench.turn_end import admitted, capability
-from meshticulum.bench.burst_protocol import policy_for_train32
+from meshticulum.bench.turn_end import admitted, capability, fast_capability
+from meshticulum.bench.burst_protocol import (
+    policy_for_train32, policy_for_train32_fast_turn)
 from meshticulum.bench.wire import SessionCipher,FrameKind,HEADER,WireError
 spec=importlib.util.spec_from_file_location('turn_end_wire_fixture',Path(__file__).with_name('test_meshticulum_bench_wire.py'))
 fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixture)
@@ -29,6 +30,16 @@ def test_strict_capability_and_default():
         with pytest.raises(WireError):admitted(p)
     p=plan();p['schema']='meshticulum.service-run.v1'
     with pytest.raises(WireError):admitted(p)
+    p=plan()
+    p['data_burst']=policy_for_train32_fast_turn()
+    with pytest.raises(WireError):admitted(p)
+    p['turn_end_capability']=fast_capability()
+    assert admitted(p)
+    for key,value in [('reverse_listen_us',100000),('reverse_listen_us',True),
+                      ('schema','meshticulum.data-turn-end-capability.v1')]:
+        p=plan();p['data_burst']=policy_for_train32_fast_turn()
+        p['turn_end_capability']=fast_capability();p['turn_end_capability'][key]=value
+        with pytest.raises(WireError):admitted(p)
 
 def opted(cipher):
     return SessionCipher(cipher.grant,A if cipher.direction==0 else B,cipher.store,turn_end=True)

@@ -1,0 +1,123 @@
+--- a/burst_adapter.hpp
++++ b/burst_adapter.hpp
+@@ -6,12 +6,15 @@
+ #include <new>
+ 
+ namespace burst_native = mtbench::experimental;
+-static constexpr uint64_t BURST_RX_US=5000, BURST_REVERSE_US=100000;
++static constexpr uint64_t BURST_RX_US=5000, BURST_REVERSE_US=100000,
++                          BURST_FAST_TURN_REVERSE_US=20000;
+ alignas(burst_native::TxBurstQueue) static uint8_t burstStorage[sizeof(burst_native::TxBurstQueue)];
+ static burst_native::TxBurstQueue* burstQueue=nullptr;
+ static burst_native::Binding burstBinding;
+-static uint64_t burstToken=0, burstOpenDeadline=0, burstArmRequest=0, burstNextStartUs=0;
+-static uint8_t burstOpenBody[50]={}, burstOpenSize=0, burstTrainCount=0, burstDepth=4, burstTrainFrames=4;
++static uint64_t burstToken=0, burstOpenDeadline=0, burstArmRequest=0, burstNextStartUs=0,
++                burstFastTailRequest=0;
++static uint8_t burstOpenBody[51]={}, burstOpenSize=0, burstTrainCount=0, burstDepth=4, burstTrainFrames=4;
++static bool burstFastTurn=false;
+ static bool burstBoardPrepared=false;
+ static uint64_t burstHeaderSeenUs=0;
+ static uint64_t burstRxDelayUs=0;
+@@ -63,7 +66,8 @@
+     // A queued suffix can become known-unsent after an earlier completion.
+     // Its disappearance makes that completion the actual train tail. Retain
+     // the full reverse floor from checked RX rearm, across release/new OPEN.
+-    if(!burstQueue || !burstTrainCount || burstQueue->pending()) return;
++    if(!burstQueue || transmitting || burstActiveRequest || !burstTrainCount
++        || burstQueue->pending()) return;
+     if(burstRxDelayUs) burstRxDelayUs=BURST_REVERSE_US;
+     else if(burstLastRxStartUs) {
+         const uint64_t next=burstLastRxStartUs+BURST_REVERSE_US;
+@@ -76,7 +80,7 @@
+     burstPromoteEmptyTail();
+     burstQueue->~TxBurstQueue();burstQueue=nullptr;burstToken=burstOpenDeadline=burstArmRequest=0;
+     burstBinding=burst_native::Binding{};memset(burstOpenBody,0,sizeof(burstOpenBody));
+-    burstOpenSize=0;burstDepth=4;burstTrainFrames=4;
++    burstOpenSize=0;burstDepth=4;burstTrainFrames=4;burstFastTurn=false;burstFastTailRequest=0;
+     for(auto& sent:burstOffered) sent=BurstOffered{};
+ }
+ static bool burstMutation(const Frame& frame) {
+@@ -120,18 +124,22 @@
+ }
+ static bool burstOutcome(uint8_t outcome,uint64_t elapsed,uint32_t flags,int16_t error) {
+     if(!burstQueue || !burstActiveRequest) return false;
++    const uint64_t completedRequest=burstActiveRequest;
+     burst_native::Evidence e;
+     if(!burstQueue->evidence(burstActiveRequest,e)) { burstStop();return true; }
+     e.state=outcome==RF_DONE ? burst_native::State::RfDone : (outcome==STARTED ? burst_native::State::Started : burst_native::State::Unknown);
+     e.driver_elapsed_us=elapsed;e.irq_flags=flags;e.driver_error=error;
+     const auto code=burstQueue->settle(e,nowUs());
+     if(outcome==UNKNOWN || (code!=burst_native::Code::Accepted && code!=burst_native::Code::Replayed)) {
++        if(burstFastTailRequest==completedRequest) burstFastTailRequest=0;
+         burstStop();return true;
+     }
+     if(outcome==RF_DONE) {
+         burstActiveRequest=0;burstTrainCount++;
+         const bool tail=burstTrainCount>=burstTrainFrames || !burstQueue->queued();
+-        burstRxDelayUs=tail ? BURST_REVERSE_US : BURST_RX_US;
++        const bool fastTail=tail && burstFastTailRequest==completedRequest;
++        burstRxDelayUs=tail ? (fastTail ? BURST_FAST_TURN_REVERSE_US : BURST_REVERSE_US) : BURST_RX_US;
++        if(burstFastTailRequest==completedRequest) burstFastTailRequest=0;
+         if(tail) burstTrainCount=0;
+     }
+     burstFlushEvents();return true;
+@@ -142,10 +150,13 @@
+     // DATA's queue check runs before this exit guard so accepted IDs are not
+     // mistakenly stale; exact retained replays still precede stale refusal.
+     BurstMutationFloor floor{frame.request,frame.type==BURST_OPEN || frame.type==BURST_DATA || frame.type==BURST_ACK || frame.type==BURST_CANCEL};
+-    if(frame.type==BURST_CAPABILITIES && frame.size==2 && frame.body[0]==8 && (frame.body[1]==12 || frame.body[1]==24 || frame.body[1]==32)) {
++    if(frame.type==BURST_CAPABILITIES
++        && ((frame.size==2 && frame.body[0]==8 && (frame.body[1]==12 || frame.body[1]==24 || frame.body[1]==32))
++            || (frame.size==3 && frame.body[0]==8 && frame.body[1]==32 && frame.body[2]==1))) {
++        const bool fast=frame.size==3;
+         Frame reply=response(BURST_CAPABILITIES_REPLY,frame.request);reply.size=25;
+-        memcpy(reply.body,frame.body[1]==32 ? "MBT3" : (frame.body[1]==24 ? "MBT2" : "MBT1"),4);reply.body[4]=8;reply.body[5]=frame.body[1];reply.body[6]=7;put16(reply.body+7,255);
+-        put32(reply.body+9,2000000);put32(reply.body+13,100000);put32(reply.body+17,BURST_RX_US);put32(reply.body+21,BURST_REVERSE_US);
++        memcpy(reply.body,fast ? "MBT4" : (frame.body[1]==32 ? "MBT3" : (frame.body[1]==24 ? "MBT2" : "MBT1")),4);reply.body[4]=8;reply.body[5]=frame.body[1];reply.body[6]=7;put16(reply.body+7,255);
++        put32(reply.body+9,2000000);put32(reply.body+13,100000);put32(reply.body+17,BURST_RX_US);put32(reply.body+21,fast ? BURST_FAST_TURN_REVERSE_US : BURST_REVERSE_US);
+         output.offer(reply);return true;
+     }
+     if(frame.type==BURST_CAPABILITIES && (frame.size==0 || (frame.size==1 && frame.body[0]==8))) {
+@@ -172,9 +183,11 @@
+         output.offer(reply);return true;
+     }
+     if(frame.type==BURST_OPEN && (frame.size==48 || (frame.size==49 && frame.body[0]==8)
+-        || (frame.size==50 && frame.body[0]==8 && (frame.body[1]==12 || frame.body[1]==24 || frame.body[1]==32)))) {
++        || (frame.size==50 && frame.body[0]==8 && (frame.body[1]==12 || frame.body[1]==24 || frame.body[1]==32))
++        || (frame.size==51 && frame.body[0]==8 && frame.body[1]==32 && frame.body[2]==1))) {
+         const uint8_t depth=frame.size>=49 ? 8 : 4;
+-        const uint8_t train=frame.size==50 ? frame.body[1] : depth;
++        const bool fastTurn=frame.size==51;
++        const uint8_t train=frame.size>=50 ? frame.body[1] : depth;
+         const uint8_t* body=frame.body+(frame.size-48);
+         if(burstToken && frame.request==burstToken) {
+             if(frame.size!=burstOpenSize || memcmp(frame.body,burstOpenBody,frame.size)) refuse(frame,ATTEMPT_CONFLICT);
+@@ -194,7 +207,7 @@
+         burstCloseEmpty();memcpy(burstBinding.boot,boot,16);memcpy(burstBinding.context_sha256,body,32);
+         burst_native::Admission admission;admission.binding=burstBinding;admission.lease_deadline_us=u64(body+40);
+         admission.max_attempts=capCount;admission.max_airtime_us=capUs;
+-        admission.depth=depth;admission.train_frames=train;burstDepth=depth;burstTrainFrames=train;
++        admission.depth=depth;admission.train_frames=train;burstDepth=depth;burstTrainFrames=train;burstFastTurn=fastTurn;
+         burstQueue=new(burstStorage) burst_native::TxBurstQueue(admission,burstBoot);
+         burstToken=frame.request;burstArmRequest=armMutationRequest;burstOpenDeadline=admission.lease_deadline_us;
+         burstOpenSize=frame.size;memcpy(burstOpenBody,frame.body,burstOpenSize);
+@@ -249,7 +262,9 @@
+     }
+     if(frame.type==BURST_DATA && frame.size>=60 && frame.size<=314) {
+         const uint16_t size=u16(frame.body+25);
+-        if(size<1 || size>255 || frame.size!=59+size || frame.body[24]!=1) { refuse(frame,BAD_COMMAND);return true; }
++        const bool fastTail=frame.body[24]==2;
++        if(size<1 || size>255 || frame.size!=59+size || (frame.body[24]!=1 && !fastTail)
++            || (fastTail && !burstFastTurn)) { refuse(frame,BAD_COMMAND);return true; }
+         burst_native::Packet packet;packet.request=frame.request;packet.deadline_us=u64(frame.body+8);
+         packet.estimated_airtime_us=u64(frame.body+16);packet.size=size;memcpy(packet.digest,frame.body+27,32);memcpy(packet.ciphertext,frame.body+59,size);
+         burst_native::Evidence retained;
+@@ -271,6 +286,7 @@
+         }
+         const auto code=burstQueue->enqueue(burstBinding,packet,estimate,nowUs());
+         if(code==burst_native::Code::Accepted || code==burst_native::Code::Replayed) {
++            if(fastTail) burstFastTailRequest=frame.request;
+             burstQueue->evidence(frame.request,retained);output.offer(burstEvent(retained));
+             for(size_t n=0;n<burstDepth;n++) {
+                 burst_native::Evidence e;if(burstQueue->evidenceAt(n,e) && e.request==frame.request) {

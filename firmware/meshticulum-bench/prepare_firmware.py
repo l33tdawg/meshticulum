@@ -33,6 +33,12 @@ ERRATUM_WRITES_PATCH = dict(path='radiolib-erratum-writes.patch',
     patched_sha256='d1fb795fe0263f11cda11639a38b50b1be5cbf0ec5c5c885c5bdcd19ae6ae3bb',
     patch_sha256='034249f0830fba506158c50358a27ac83b579f9d891937452004a93b6b243d1d')
 
+FAST_TURN_PATCH = dict(path='fast-turn-end.patch',
+    target='burst_adapter.hpp',
+    original_sha256='2c5d05d03c33ca6247db8dd9e7e39c4acb74ffc18971ea8dde3c2992f125590d',
+    patched_sha256='f5567368bb0378a3fbfbaca1d3eaefa3e14a4b5de06b2d5384c2a957b8e36ccf',
+    patch_sha256='ef770da2ed7b0b9267bc5011b171a4d33073a0577ab9a6d70ae0ef9d74851e33')
+
 DISABLED = ('ENABLE_ADVERT_ON_BOOT', 'ENABLE_PRIVATE_KEY_IMPORT', 'ENABLE_PRIVATE_KEY_EXPORT',
     'ENV_INCLUDE_GPS', 'ENV_INCLUDE_AHTX0', 'ENV_INCLUDE_BME280', 'ENV_INCLUDE_BMP280',
     'ENV_INCLUDE_SHTC3', 'ENV_INCLUDE_SHT4X', 'ENV_INCLUDE_LPS22HB', 'ENV_INCLUDE_INA3221',
@@ -116,7 +122,10 @@ def tree(directory):
             and path.name not in ('.piopm', 'appstate.json') and path.suffix not in ('.pyc', '.pyo')}
 
 
-def build_options(native_profile, heltec_spi_hz=None, *, rx_header_preserve=False, esp32_bulk_spi=False, skip_unchanged_erratum_writes=False, burst_wake_hint=False, heltec_cpu_mhz=None):
+def build_options(native_profile, heltec_spi_hz=None, *, rx_header_preserve=False,
+                  esp32_bulk_spi=False, skip_unchanged_erratum_writes=False,
+                  burst_wake_hint=False, fast_turn_end=False,
+                  heltec_cpu_mhz=None):
     require(type(native_profile) is bool, 'invalid_native_profile_option')
     require(heltec_spi_hz is None or type(heltec_spi_hz) is int
             and heltec_spi_hz in (2000000, 8000000), 'invalid_heltec_spi_option')
@@ -124,6 +133,7 @@ def build_options(native_profile, heltec_spi_hz=None, *, rx_header_preserve=Fals
     require(type(esp32_bulk_spi) is bool, 'invalid_esp32_bulk_spi_option')
     require(type(skip_unchanged_erratum_writes) is bool, 'invalid_skip_unchanged_erratum_writes_option')
     require(type(burst_wake_hint) is bool, 'invalid_burst_wake_hint_option')
+    require(type(fast_turn_end) is bool, 'invalid_fast_turn_end_option')
     require(heltec_cpu_mhz is None or type(heltec_cpu_mhz) is int and heltec_cpu_mhz in (80, 160), 'invalid_heltec_cpu_option')
     require(heltec_cpu_mhz != 160 or native_profile, 'cpu160_requires_native_profile')
     options = dict(native_profile=native_profile)
@@ -139,6 +149,8 @@ def build_options(native_profile, heltec_spi_hz=None, *, rx_header_preserve=Fals
         options['skip_unchanged_erratum_writes'] = True
     if burst_wake_hint:
         options['burst_wake_hint'] = True
+    if fast_turn_end:
+        options['fast_turn_end'] = True
     return options
 
 
@@ -286,7 +298,11 @@ static void command(const Frame& frame) {"""),
         source = source.replace(before, after, 1)
     return source
 
-def prepare_application(app, *, native_profile=False, heltec_spi_hz=None, rx_header_preserve=False, esp32_bulk_spi=False, skip_unchanged_erratum_writes=False, burst_wake_hint=False, heltec_cpu_mhz=None):
+def prepare_application(app, *, native_profile=False, heltec_spi_hz=None,
+                        rx_header_preserve=False, esp32_bulk_spi=False,
+                        skip_unchanged_erratum_writes=False,
+                        burst_wake_hint=False, fast_turn_end=False,
+                        heltec_cpu_mhz=None):
     """Copy exact generic app inputs and bind the build option into its identity."""
     header = native_profile_config(native_profile, heltec_spi_hz=heltec_spi_hz,
                                    rx_header_preserve=rx_header_preserve, esp32_bulk_spi=esp32_bulk_spi, skip_unchanged_erratum_writes=skip_unchanged_erratum_writes, burst_wake_hint=burst_wake_hint, heltec_cpu_mhz=heltec_cpu_mhz)
@@ -296,6 +312,8 @@ def prepare_application(app, *, native_profile=False, heltec_spi_hz=None, rx_hea
                  'burst_adapter.hpp', 'experimental/tx_burst.hpp', 'native_profile.hpp', 'burst_wake_hint.hpp'):
         (app / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(HERE / name, app / name)
+    if fast_turn_end:
+        apply_fast_turn_patch(app)
     # Forced inclusion makes an external -D override an error, not a different
     # binary silently using the same application identity.
     (app / 'native_profile_config.hpp').write_text(header)
@@ -324,8 +342,31 @@ def apply_erratum_writes_patch(vendor):
     require(sha(target) == patch['patched_sha256'], 'wrong_erratum_writes_patch_result')
 
 
-def prepare(archive_directory, output, *, native_profile=False, heltec_spi_hz=None, rx_header_preserve=False, esp32_bulk_spi=False, skip_unchanged_erratum_writes=False, burst_wake_hint=False, heltec_cpu_mhz=None):
-    options = build_options(native_profile, heltec_spi_hz, rx_header_preserve=rx_header_preserve, esp32_bulk_spi=esp32_bulk_spi, skip_unchanged_erratum_writes=skip_unchanged_erratum_writes, burst_wake_hint=burst_wake_hint, heltec_cpu_mhz=heltec_cpu_mhz)
+def apply_fast_turn_patch(app):
+    patch = FAST_TURN_PATCH
+    require(sha(HERE / patch['path']) == patch['patch_sha256'],
+            'fast_turn_patch_source_mismatch')
+    target = Path(app) / patch['target']
+    require(sha(target) == patch['original_sha256'],
+            'wrong_fast_turn_patch_base')
+    subprocess.run(
+        ['/usr/bin/patch', '-p1', '-F0', '-i',
+         str(HERE / patch['path'])],
+        cwd=app, check=True)
+    require(sha(target) == patch['patched_sha256'],
+            'wrong_fast_turn_patch_result')
+
+
+def prepare(archive_directory, output, *, native_profile=False,
+            heltec_spi_hz=None, rx_header_preserve=False, esp32_bulk_spi=False,
+            skip_unchanged_erratum_writes=False, burst_wake_hint=False,
+            fast_turn_end=False, heltec_cpu_mhz=None):
+    options = build_options(
+        native_profile, heltec_spi_hz, rx_header_preserve=rx_header_preserve,
+        esp32_bulk_spi=esp32_bulk_spi,
+        skip_unchanged_erratum_writes=skip_unchanged_erratum_writes,
+        burst_wake_hint=burst_wake_hint, fast_turn_end=fast_turn_end,
+        heltec_cpu_mhz=heltec_cpu_mhz)
     record = lock()
     require(platform.system() == 'Darwin' and platform.machine() == 'arm64', 'recipe_requires_darwin_arm64')
     archives = {row['id']: check_archive(archive_directory, row) for row in record['inputs']}
@@ -380,9 +421,12 @@ def prepare(archive_directory, output, *, native_profile=False, heltec_spi_hz=No
             version=row['version'], spec=spec), sort_keys=True) + '\n')
     project = locations['meshcore']
     app = project / 'examples/meshticulum_bench'
-    application, identity = prepare_application(app, native_profile=native_profile,
-                                                heltec_spi_hz=heltec_spi_hz,
-                                                rx_header_preserve=rx_header_preserve, esp32_bulk_spi=esp32_bulk_spi, skip_unchanged_erratum_writes=skip_unchanged_erratum_writes, burst_wake_hint=burst_wake_hint, heltec_cpu_mhz=heltec_cpu_mhz)
+    application, identity = prepare_application(
+        app, native_profile=native_profile, heltec_spi_hz=heltec_spi_hz,
+        rx_header_preserve=rx_header_preserve, esp32_bulk_spi=esp32_bulk_spi,
+        skip_unchanged_erratum_writes=skip_unchanged_erratum_writes,
+        burst_wake_hint=burst_wake_hint, fast_turn_end=fast_turn_end,
+        heltec_cpu_mhz=heltec_cpu_mhz)
     config = ['[platformio]', 'core_dir = ' + str(core), '']
     for target, (parent, board, power) in TARGETS.items():
         config += [f'[env:{target}]', f'extends = {parent}', 'platform = symlink://' + str(locations['platform']),
@@ -428,7 +472,7 @@ def build(output, python, targets):
     options = manifest.get('build_options')
     require(type(options) is dict
             and 'native_profile' in options
-            and set(options) <= {'native_profile', 'heltec_spi_hz', 'rx_header_preserve', 'esp32_bulk_spi', 'skip_unchanged_erratum_writes', 'burst_wake_hint', 'heltec_cpu_mhz'}
+            and set(options) <= {'native_profile', 'heltec_spi_hz', 'rx_header_preserve', 'esp32_bulk_spi', 'skip_unchanged_erratum_writes', 'burst_wake_hint', 'fast_turn_end', 'heltec_cpu_mhz'}
             and type(options['native_profile']) is bool
             and ('heltec_spi_hz' not in options or type(options['heltec_spi_hz']) is int
                  and options['heltec_spi_hz'] in (2000000, 8000000))
@@ -437,6 +481,7 @@ def build(output, python, targets):
             and ('esp32_bulk_spi' not in options or options['esp32_bulk_spi'] is True)
             and ('skip_unchanged_erratum_writes' not in options or options['skip_unchanged_erratum_writes'] is True)
             and ('burst_wake_hint' not in options or options['burst_wake_hint'] is True)
+            and ('fast_turn_end' not in options or options['fast_turn_end'] is True)
             and ('heltec_cpu_mhz' not in options or type(options['heltec_cpu_mhz']) is int and options['heltec_cpu_mhz'] == 160 and options['native_profile']),
             'firmware_build_options_mismatch')
     app = output / 'project/examples/meshticulum_bench'
@@ -518,6 +563,8 @@ def main():
     prep.add_argument('--skip-unchanged-erratum-writes', action='store_true',
                       help='opt in to Heltec fresh-read conditional erratum writes')
     prep.add_argument('--burst-wake-hint', action='store_true', help='enable bounded timer wake hints with unchanged periodic fallback')
+    prep.add_argument('--fast-turn-end', action='store_true',
+                      help='opt in to MBT4 authenticated final-tail 20 ms reverse guard')
     prep.add_argument('--heltec-cpu-mhz', type=int, choices=(80, 160), help='explicit CPU160 diagnostic mode; omission/80 preserves baseline')
     run = commands.add_parser('build')
     run.add_argument('--output-dir', required=True, type=Path)
@@ -533,6 +580,7 @@ def main():
                          **({'esp32_bulk_spi': True} if args.esp32_bulk_spi else {}),
                          **({'skip_unchanged_erratum_writes': True} if args.skip_unchanged_erratum_writes else {}),
                          **({'burst_wake_hint': True} if args.burst_wake_hint else {}),
+                         **({'fast_turn_end': True} if args.fast_turn_end else {}),
                          **({'heltec_cpu_mhz': args.heltec_cpu_mhz} if args.heltec_cpu_mhz is not None else {}))
     else:
         result = build(args.output_dir, args.pio_python, args.target or list(TARGETS))

@@ -10,7 +10,8 @@ import pytest
 from meshticulum.bench.attempts import AttemptJournal
 from meshticulum.bench.burst_protocol import (
     ACK, CAPABILITY, CANCEL, CLOCK, DATA, EVENT, OPEN, POLICY, STATUS, TOKEN,
-    capability_for_depth, capability_request_body, policy_for_depth, policy_for_train12, policy_for_train24, policy_for_train32,
+    capability_for_depth, capability_request_body, policy_for_depth, policy_for_train12,
+    policy_for_train24, policy_for_train32, policy_for_train32_fast_turn,
 )
 from meshticulum.bench.burst_worker import BurstSerialWorker
 from meshticulum.bench.linux_hat import HardwareError
@@ -24,9 +25,11 @@ PROFILE = RadioProfile(921375000, 500000, 7, 5, 0, 8, 0x42, 60000, 128, 20_000_0
 
 
 class Channel:
-    def __init__(self, fault=None, *, train_depth=4, train_frames=None, profile=PROFILE):
+    def __init__(self, fault=None, *, train_depth=4, train_frames=None, profile=PROFILE,
+                 fast_turn=False):
         self.train_depth = train_depth
         self.train_frames = train_depth if train_frames is None else train_frames
+        self.fast_turn = fast_turn
         self.profile = profile
         self.time = 100.
         self.inbound = bytearray()
@@ -82,12 +85,16 @@ class Channel:
             reply(Message.HELLO_REPLY, struct.pack('!BBH', 1, 1, 255)
                   + (VERSION.encode() + b'\0').ljust(16, b'\0'))
         elif frame.type is Message.BURST_CAPABILITIES:
-            if frame.body != capability_request_body(self.train_depth, train_frames=self.train_frames):
+            if frame.body != capability_request_body(
+                    self.train_depth, train_frames=self.train_frames,
+                    fast_turn=self.fast_turn):
                 reply(Message.REFUSED, b'\x01')
                 return
             reply(Message.BURST_CAPABILITIES_REPLY,
                   b'?' * len(CAPABILITY) if self.fault == 'capability'
-                  else capability_for_depth(self.train_depth, train_frames=self.train_frames))
+                  else capability_for_depth(
+                      self.train_depth, train_frames=self.train_frames,
+                      fast_turn=self.fast_turn))
         elif frame.type is Message.DISARM:
             reply(Message.DISARM_REPLY, b'\0')
         elif frame.type is Message.ARM:
@@ -101,7 +108,9 @@ class Channel:
             if self.fault == 'slow_clock':
                 self.time += .051
         elif frame.type is Message.BURST_OPEN:
-            prefix = capability_request_body(self.train_depth, train_frames=self.train_frames)
+            prefix = capability_request_body(
+                self.train_depth, train_frames=self.train_frames,
+                fast_turn=self.fast_turn)
             assert frame.body[:len(prefix)] == prefix
             self.context, arm, self.open_end = OPEN.unpack(frame.body[len(prefix):])
             assert arm == self.arm_request and self.open_end <= self.arm_end
@@ -110,7 +119,8 @@ class Channel:
         elif frame.type is Message.BURST_DATA:
             token, end, estimate, kind, size, digest = DATA.unpack_from(frame.body)
             packet = frame.body[DATA.size:]
-            assert token == self.token and kind == 1 and size == len(packet)
+            assert token == self.token and kind in (1, 2) and size == len(packet)
+            assert kind == 1 or self.fast_turn
             assert digest == hashlib.sha256(packet).digest()
             assert estimate == estimated_airtime_us(self.profile, size)
             assert self.now_us() < end <= min(self.open_end, self.now_us() + 2_000_000)
@@ -186,9 +196,17 @@ class Channel:
 def setup(tmp_path):
     tmp_path.chmod(0o700)
     journals = []
-    def make(fault=None, authorize=lambda: True, profile=PROFILE, train_depth=4, train12=False, train24=False, train32=False):
-        channel = Channel(fault, train_depth=train_depth, train_frames=32 if train32 else 24 if train24 else 12 if train12 else None, profile=profile)
-        worker = BurstSerialWorker(channel, policy=policy_for_train32() if train32 else policy_for_train24() if train24 else policy_for_train12() if train12 else policy_for_depth(train_depth))
+    def make(fault=None, authorize=lambda: True, profile=PROFILE, train_depth=4,
+             train12=False, train24=False, train32=False, fast_turn=False):
+        channel = Channel(
+            fault, train_depth=train_depth,
+            train_frames=32 if train32 else 24 if train24 else 12 if train12 else None,
+            profile=profile, fast_turn=fast_turn)
+        policy = (policy_for_train32_fast_turn() if fast_turn else
+                  policy_for_train32() if train32 else
+                  policy_for_train24() if train24 else
+                  policy_for_train12() if train12 else policy_for_depth(train_depth))
+        worker = BurstSerialWorker(channel, policy=policy)
         identity = worker.discover(expected_board_id=1, expected_version=VERSION)
         path = tmp_path / (str(len(journals)) + '.sqlite')
         journal = AttemptJournal(path, binding=journal_binding(b'c' * 32, identity, profile),

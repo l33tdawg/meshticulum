@@ -124,3 +124,9 @@ remain. Source controls passed, but v8 has no physical qualification result.
 explicit v9 source experiment, its new capability/OPEN binding and paired
 source model. It retains the original two-second deadline and receive floors;
 no physical qualification or throughput gain is claimed.
+
+[Authenticated fast turn end](FAST_TURN_END.md) describes the v12 source
+experiment that shortens only a marked train32 tail's reverse guard. It retains
+the normal 100 ms floor, 5 ms receive interval, 2 s deadline and queue limits.
+The retained trace projects 1.040 seconds of possible savings, which remains
+just below 4,000 B/s by itself; no physical result exists.

@@ -29,6 +29,12 @@ retained, including across separately authorized recovery.
 See the [Alpha.5 benchmark](benchmarks/2026-11-13-alpha5-file64/README.md) for
 configuration, accounting and retained failure details.
 
+Source also has an opt-in [authenticated fast turn-end experiment](docs/FAST_TURN_END.md).
+It shortens the native reverse guard only after the exact final DATA request
+already marked as the train tail. The retained trace projects up to 1.040
+seconds saved across 13 reverse boundaries, still just below 4,000 B/s by
+itself. This is a source hypothesis pending fresh hardware qualification.
+
 Alpha.4 repairs a saturated train12 recovery stall. A fully occupied logical
 window with no physical DATA outstanding can now use one fresh authenticated
 later SACK through the existing bounded selective-repair train. The path still

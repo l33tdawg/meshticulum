@@ -14,6 +14,7 @@ from .tx_burst import (Binding, BurstContractError, MAX_AUTONOMOUS_HOLD_US,
 
 INTER_PACKET_RX_US = 5_000
 REVERSE_LISTEN_US = 100_000
+FAST_TURN_REVERSE_LISTEN_US = 20_000
 MAX_CLOCK_RTT_US = 50_000
 CLOCK_MARGIN_US = 20_000
 MIN_MCU_RATE_PPM = 990_000
@@ -29,6 +30,9 @@ CAPABILITY24 = CAPABILITY_TRAIN_STRUCT.pack(b'MBT2', 8, 24, 7, 255,
     MAX_AUTONOMOUS_HOLD_US, START_GUARD_US, INTER_PACKET_RX_US, REVERSE_LISTEN_US)
 CAPABILITY_TRAIN32 = CAPABILITY_TRAIN_STRUCT.pack(b'MBT3', 8, 32, 7, 255,
     MAX_AUTONOMOUS_HOLD_US, START_GUARD_US, INTER_PACKET_RX_US, REVERSE_LISTEN_US)
+CAPABILITY_TRAIN32_FAST_TURN = CAPABILITY_TRAIN_STRUCT.pack(
+    b'MBT4', 8, 32, 7, 255, MAX_AUTONOMOUS_HOLD_US, START_GUARD_US,
+    INTER_PACKET_RX_US, FAST_TURN_REVERSE_LISTEN_US)
 CLOCK = struct.Struct('!QQQ')
 OPEN = struct.Struct('!32sQQ')
 DATA = struct.Struct('!QQQBH32s')
@@ -75,6 +79,10 @@ _POLICY_TRAIN24_ITEMS = tuple(POLICY_TRAIN24.items())
 POLICY_TRAIN32 = dict(POLICY_TRAIN24, schema="meshticulum.data-burst-policy.v11",
                       train_frames=32, host_pending_limit=3, explicit_turn_retirement=True)
 _POLICY_TRAIN32_ITEMS = tuple(POLICY_TRAIN32.items())
+POLICY_TRAIN32_FAST_TURN = dict(
+    POLICY_TRAIN32, schema="meshticulum.data-burst-policy.v12",
+    reverse_listen_us=FAST_TURN_REVERSE_LISTEN_US)
+_POLICY_TRAIN32_FAST_TURN_ITEMS = tuple(POLICY_TRAIN32_FAST_TURN.items())
 
 
 def validate_policy(value):
@@ -85,7 +93,10 @@ def validate_policy(value):
           for items in (_POLICY_ITEMS, _POLICY8_ITEMS, _POLICY32_ITEMS,
                         _POLICY_REPAIR_FILL_ITEMS, _POLICY_TERMINAL_RETRY_ITEMS,
                         _POLICY_SCALAR_FILL_PAIR_ITEMS, _POLICY_REPEAT_RETRY_ITEMS,
-                        _POLICY_REPAIR_TRAIN_ITEMS, _POLICY_TRAIN12_ITEMS, _POLICY_TRAIN24_ITEMS, _POLICY_TRAIN32_ITEMS)), 'invalid_data_burst_policy')
+                        _POLICY_REPAIR_TRAIN_ITEMS, _POLICY_TRAIN12_ITEMS,
+                        _POLICY_TRAIN24_ITEMS, _POLICY_TRAIN32_ITEMS,
+                        _POLICY_TRAIN32_FAST_TURN_ITEMS)),
+        'invalid_data_burst_policy')
     return dict(value)
 
 
@@ -118,8 +129,21 @@ def policy_for_train32():
     return dict(_POLICY_TRAIN32_ITEMS)
 
 
+def policy_for_train32_fast_turn():
+    """Explicit train32 policy with a shorter authenticated-marker reverse guard."""
+    return dict(_POLICY_TRAIN32_FAST_TURN_ITEMS)
+
+
 def policy_dynamic_train(policy):
     return validate_policy(policy).get('dynamic_train_admission', False)
+
+
+def policy_reverse_listen_us(policy):
+    return validate_policy(policy)['reverse_listen_us']
+
+
+def policy_fast_turn(policy):
+    return validate_policy(policy)['reverse_listen_us'] == FAST_TURN_REVERSE_LISTEN_US
 
 
 def policy_for_flow_window(flow_window_frames):
@@ -187,8 +211,12 @@ def _train_shape(depth, train_frames):
     return train_frames
 
 
-def capability_for_depth(depth=4, *, train_frames=None):
+def capability_for_depth(depth=4, *, train_frames=None, fast_turn=False):
     train_frames = _train_shape(depth, train_frames)
+    _need(type(fast_turn) is bool, 'invalid_data_burst_fast_turn')
+    _need(not fast_turn or train_frames == 32, 'invalid_data_burst_fast_turn')
+    if fast_turn:
+        return CAPABILITY_TRAIN32_FAST_TURN
     if train_frames == 32:
         return CAPABILITY_TRAIN32
     if train_frames == 24:
@@ -198,8 +226,12 @@ def capability_for_depth(depth=4, *, train_frames=None):
     return CAPABILITY if depth == 4 else CAPABILITY8
 
 
-def capability_request_body(depth=4, *, train_frames=None):
+def capability_request_body(depth=4, *, train_frames=None, fast_turn=False):
     train_frames = _train_shape(depth, train_frames)
+    _need(type(fast_turn) is bool, 'invalid_data_burst_fast_turn')
+    _need(not fast_turn or train_frames == 32, 'invalid_data_burst_fast_turn')
+    if fast_turn:
+        return b'\x08\x20\x01'
     if train_frames == 32:
         return b'\x08\x20'
     if train_frames == 24:
@@ -217,8 +249,10 @@ def _reply(frame, kind, boot, request, size):
           and len(frame.body) == size, 'unbound_burst_reply')
 
 
-def check_capability(frame, *, boot, request, depth=4, train_frames=None):
-    expected = capability_for_depth(depth, train_frames=train_frames)
+def check_capability(frame, *, boot, request, depth=4, train_frames=None,
+                     fast_turn=False):
+    expected = capability_for_depth(
+        depth, train_frames=train_frames, fast_turn=fast_turn)
     _reply(frame, Message.BURST_CAPABILITIES_REPLY, boot, request, len(expected))
     _need(frame.body == expected, 'unsupported_burst_capability')
 
@@ -275,37 +309,49 @@ class OpenBinding:
     deadline_us: int
     depth: int = 4
     train_frames: int | None = None
+    fast_turn: bool = False
 
     def __post_init__(self):
         _train_shape(self.depth, self.train_frames)
+        _need(type(self.fast_turn) is bool
+              and (not self.fast_turn or (self.depth, self.train_frames) == (8, 32)),
+              'invalid_burst_fast_turn')
         for value in (self.token, self.arm_request, self.deadline_us):
             _integer(value, 1, UINT64_MAX, 'invalid_burst_open')
         _bytes(self.context_sha256, 32, 'invalid_burst_context')
         _need(any(self.context_sha256), 'empty_burst_context')
 
     @classmethod
-    def from_frame(cls, frame, *, boot, request, expected_body=None, depth=4, train_frames=None):
-        prefix = capability_request_body(depth, train_frames=train_frames)
+    def from_frame(cls, frame, *, boot, request, expected_body=None, depth=4,
+                   train_frames=None, fast_turn=False):
+        prefix = capability_request_body(
+            depth, train_frames=train_frames, fast_turn=fast_turn)
         _reply(frame, Message.BURST_OPEN_REPLY, boot, request, OPEN.size + len(prefix))
         _need(expected_body is None or frame.body == expected_body, 'burst_open_changed')
         _need(frame.body[:len(prefix)] == prefix, 'burst_open_changed')
-        return cls(frame.request, *OPEN.unpack(frame.body[len(prefix):]), depth, train_frames)
+        return cls(frame.request, *OPEN.unpack(frame.body[len(prefix):]),
+                   depth, train_frames, fast_turn)
 
 
-def open_frame(boot, token, context_sha256, arm_request, deadline_us, *, depth=4, train_frames=None):
-    value = OpenBinding(token, context_sha256, arm_request, deadline_us, depth, train_frames)
+def open_frame(boot, token, context_sha256, arm_request, deadline_us, *, depth=4,
+               train_frames=None, fast_turn=False):
+    value = OpenBinding(token, context_sha256, arm_request, deadline_us,
+                        depth, train_frames, fast_turn)
     return Frame(Message.BURST_OPEN, boot, token,
-                 capability_request_body(depth, train_frames=train_frames)
+                 capability_request_body(
+                     depth, train_frames=train_frames, fast_turn=fast_turn)
                  + OPEN.pack(value.context_sha256, value.arm_request, value.deadline_us))
 
 
-def data_frame(boot, token, packet, ciphertext):
+def data_frame(boot, token, packet, ciphertext, *, fast_turn=False):
     _integer(token, 1, UINT64_MAX, 'invalid_burst_open_token')
     _need(type(packet) is PacketDescriptor, 'invalid_burst_packet_descriptor')
+    _need(type(fast_turn) is bool, 'invalid_burst_fast_turn')
     packet.check_ciphertext(ciphertext)
     return Frame(Message.BURST_DATA, boot, packet.request,
                  DATA.pack(token, packet.deadline_us, packet.estimated_airtime_us,
-                           packet.kind, packet.size, packet.digest) + ciphertext)
+                           2 if fast_turn else packet.kind, packet.size,
+                           packet.digest) + ciphertext)
 
 
 def query_frame(boot, token, request):

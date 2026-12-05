@@ -41,9 +41,26 @@ def test_encrypted_complete_object_and_marker_coverage(composition,size):
         assert case.receiver.counts['rx_DATA_turn_end']>0
     assert case.journals[0].snapshot()['attempts']>=case.sender.counts['tx_DATA_turn_end']
 
+
+def test_fast_turn_uses_distinct_capability_and_marks_only_tail_data(composition):
+    case=composition(b'x'*8192,train_depth=8,train32=True,turn_end=True,fast_turn=True)
+    case.receiver.set_receiver_ack_quiet_us(150000)
+    run(case)
+    assert bytes(case.receiver.received)==case.data
+    assert case.sender.worker._fast_turn is True
+    assert case.sender.worker._reverse_listen_us==20000
+    marked=[frame for frame in case.channels[0].writes
+            if frame.type.name=="BURST_DATA" and frame.body[24]==2]
+    assert marked and len(marked)==case.sender.counts['tx_DATA_turn_end']
+    assert case.receiver.counts['rx_DATA_turn_end']==len(marked)
+
+
+@pytest.mark.parametrize('fast_turn',[False,True])
 @pytest.mark.parametrize('loss',['first','middle','marked_last','progress_ack'])
-def test_real_pair_loss_uses_original_paid_retry_and_quiet_fallback(composition,loss):
-    case=composition(b'x'*8192,train_depth=8,train32=True,turn_end=True)
+def test_real_pair_loss_uses_original_paid_retry_and_quiet_fallback(
+        composition,loss,fast_turn):
+    case=composition(b'x'*8192,train_depth=8,train32=True,turn_end=True,
+                     fast_turn=fast_turn)
     case.receiver.set_receiver_ack_quiet_us(150000)
     channel=case.channels[1 if loss=='progress_ack' else 0]
     original=channel.deliver;seen=[];dropped=[]
