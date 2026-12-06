@@ -10,5 +10,6 @@ recursive-include examples *.py
 global-exclude __pycache__ *.py[cod] .DS_Store
 recursive-include benchmarks *.json *.md
 include .github/workflows/tests.yml
+include .github/workflows/release-candidate.yml
 recursive-include firmware/meshticulum-bench/notices *
-recursive-include examples *.py *.md
+recursive-include examples *.py *.md *.json

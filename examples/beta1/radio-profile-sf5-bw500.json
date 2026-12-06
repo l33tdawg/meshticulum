@@ -1,0 +1,12 @@
+{
+  "frequency_hz": 921375000,
+  "bandwidth_hz": 500000,
+  "spreading_factor": 5,
+  "coding_rate": 5,
+  "chip_power_dbm": 0,
+  "preamble": 32,
+  "sync_word": 18,
+  "lease_ms": 60000,
+  "max_boot_attempts": 1024,
+  "max_boot_estimated_airtime_us": 300000000
+}

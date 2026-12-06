@@ -23,6 +23,7 @@ flowchart TB
     end
 
     subgraph Service[Finite service adapters]
+        Fabric["MFP1 named services and multiplexed channels"]
         Transfer["ServiceTransfer<br/>exact admitted bytes"]
         Runner["ServiceRunner<br/>public jobs only"]
         Blocks["PreparedBlockExchange<br/>MR1 request and response"]
@@ -45,7 +46,7 @@ flowchart TB
     HTTP["Existing bounded<br/>HTTP resource reader"]
     IP["Authenticated TCP carrier<br/>finite public native milestones"]
 
-    Resources --> Blocks --> Runner --> Transfer
+    Resources --> Blocks --> Runner --> Fabric --> Transfer
     Envelopes --> Private --> Transfer
     Transfer --> Flow --> Port --> Scheduler --> Wire --> Worker --> Radio
     Private -->|sealed records| Capture
@@ -68,6 +69,7 @@ flowchart TB
 | Authenticated composition | Connect the frozen flow to authority, cipher, journals and worker | [`bench/flow_runtime.py`](../src/meshticulum/bench/flow_runtime.py) |
 | Radio workers | Exclusive device access, finite arm/disarm, exact attempt evidence and retained debt | [`bench/serial_worker.py`](../src/meshticulum/bench/serial_worker.py), [`bench/hat_worker.py`](../src/meshticulum/bench/hat_worker.py) |
 | Generic services | Bind complete bounded bytes to an admitted format/object; run public transfers without opening devices | [`bench/services.py`](../src/meshticulum/bench/services.py), [`bench/service_runner.py`](../src/meshticulum/bench/service_runner.py) |
+| Connection fabric | Named services, multiplexed ordered channels, receive windows, half-close and reset over sequential message turns | [`fabric/`](../src/meshticulum/fabric/) |
 | Public resources | Publisher trust, content verification, durable resume and local path selection | [`resources/knowledge_pack.py`](../src/meshticulum/resources/knowledge_pack.py), [`resources/lamplighter.py`](../src/meshticulum/resources/lamplighter.py), [`resources/swarm.py`](../src/meshticulum/resources/swarm.py) |
 | Lantern application integration | Native policy, protected replay/admission and uncertain-write recovery; outside Meshticulum | [Lantern SAGE adapters](https://github.com/l33tdawg/sage-lantern/tree/2f96d9029f972e665286209d9883418d431ab1d0/software/meshticulum-integration/src/lantern_meshticulum/sage), [Lantern finite radio jobs](https://github.com/l33tdawg/sage-lantern/tree/2f96d9029f972e665286209d9883418d431ab1d0/software/meshticulum-integration/src/lantern_meshticulum/bench) |
 
@@ -81,7 +83,23 @@ A `PeerID` is the full chain identifier and 32-byte signing-key identifier. A `S
 
 The service grant binds the exact peers, host boot, radio profile, object size and digest, service format and original application expiry. It is claimed once. Dispatch holds the grant's revocation lock together with the broker/owner checks through the bounded attempt. Replacing files, retiring the grant, losing the owner, changing boot or crossing an original epoch or monotonic deadline refuses new work.
 
-Service kinds and traffic classes are local policy. Public knowledge is bulk; protected messages are interactive. A remote label cannot promote traffic to the control lane or authorize a backhaul service. Internet and SAGE federation appear in the contract vocabulary, but the current finite runner does not implement their required live incremental stream and half-close behavior. A raw transport stream also does not replace SAGE's pinned TLS and federation authorization.
+The beta.1 `meshticulum.transport-session.v1` plan is a separate admitted form.
+It binds both peers, the radio profile, session nonce, original expiry, message
+count, per-message size and total-byte budget, but deliberately does not pin
+every later message digest. Odd flow IDs carry initiator requests and even flow
+IDs carry responder replies under the same session secret and attempt journal.
+Only one exchange is active at a time. See [the beta.1 transport](BETA1_TRANSPORT.md)
+for the state machine and refusal boundaries. The
+[MFP1 connection fabric](FABRIC.md) multiplexes named, ordered application
+channels over those sequential turns.
+
+Service kinds and traffic classes are local policy. Public knowledge is bulk;
+protected messages and application transport are interactive. A remote label
+cannot promote traffic to the control lane or authorize a backhaul service.
+Internet and SAGE federation appear in the contract vocabulary, but the current
+finite runner does not implement their required live incremental stream and
+half-close behavior. A raw transport stream also does not replace SAGE's pinned
+TLS and federation authorization.
 
 ## Reliable flow and radio attempts are different state machines
 

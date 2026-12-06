@@ -60,6 +60,9 @@ class OperationLimits:
     def from_plan(cls, plan):
         profile = plan['profile']
         absolute = cls(profile['max_boot_attempts'], profile['max_boot_estimated_airtime_us'])
+        if plan.get('schema') == 'meshticulum.transport-session.v1':
+            require('operation_limits' not in plan, 'transport_operation_limits_unsupported')
+            return absolute
         if 'operation_limits' not in plan:
             return absolute
         record = plan['operation_limits']
@@ -82,6 +85,9 @@ SERVICE_FORMATS = {
     'MR1.response': ServiceKind.KNOWLEDGE,
     'LME.binary': ServiceKind.MESSAGE,
     'MPF2.record': ServiceKind.MESSAGE,
+    'MTP1.message': ServiceKind.APPLICATION,
+    'MTP1.request': ServiceKind.APPLICATION,
+    'MTP1.response': ServiceKind.APPLICATION,
 }
 
 MAX_GRANT_WINDOW_US = 1_200_000_000
@@ -127,13 +133,16 @@ class RunAuthority:
             self.plan_bytes = raw
             self.file_ids = {n: (os.fstat(fd).st_dev, os.fstat(fd).st_ino) for n, fd in self.fds.items()}
             p = self.plan
-            fields = {'schema', 'unit', 'host_boot_id', 'local_peer',
+            common_fields = {'schema', 'unit', 'host_boot_id', 'local_peer',
                 'initiator', 'responder', 'session_id', 'generation', 'issued_epoch_us',
-                'expires_epoch_us', 'profile', 'object', 'sender_unit', 'country',
-                'antenna_confirmed', 'max_frames'}
+                'expires_epoch_us', 'profile', 'country', 'antenna_confirmed', 'max_frames'}
+            is_transport = type(p) is dict and p.get('schema') == 'meshticulum.transport-session.v1'
             require(type(p) is dict and p.get('schema') in
-                    ('meshticulum.bench-run.v1', 'meshticulum.service-run.v1'), 'invalid_bench_plan')
+                    ('meshticulum.bench-run.v1', 'meshticulum.service-run.v1',
+                     'meshticulum.transport-session.v1'), 'invalid_bench_plan')
             is_service = p['schema'] == 'meshticulum.service-run.v1'
+            fields = common_fields | ({'transport'} if is_transport
+                                      else {'object', 'sender_unit'})
             local_deadline_field = 'application_deadline_monotonic_us'
             extras = {'service'} if is_service else set()
             if p.get('radio_modem') in ('gfsk125','gfsk250'):extras.add('radio_modem')
@@ -152,14 +161,38 @@ class RunAuthority:
             if 'turn_end_capability' in p:
                 extras.add('turn_end_capability')
                 turn_end_admitted(p)
-            if is_service and local_deadline_field in p:
+            if (is_service or is_transport) and local_deadline_field in p:
                 extras.add(local_deadline_field)
+            if is_transport:
+                require(set(p).isdisjoint({
+                    'data_burst', 'boot_continuation', 'operation_limits',
+                    'file_capability', 'turn_end_capability',
+                }), 'invalid_transport_plan')
             require(set(p) == fields | extras, 'invalid_bench_plan')
             self.service_kind, self.service_format = ServiceKind.KNOWLEDGE, None
             self.public32 = False
             self.mb1_descriptor_sha256 = None
             self.application_expires_epoch_us = p['expires_epoch_us']
-            if is_service:
+            self.transport = None
+            if is_transport:
+                transport = p['transport']
+                require(type(transport) is dict and set(transport) ==
+                        {'protocol', 'max_message_bytes', 'max_messages', 'max_total_bytes'}
+                        and transport['protocol'] == 'MTP1'
+                        and type(transport['max_message_bytes']) is int
+                        and 208 <= transport['max_message_bytes'] <= 16384
+                        and type(transport['max_messages']) is int
+                        and 1 <= transport['max_messages'] <= 256
+                        and type(transport['max_total_bytes']) is int
+                        and transport['max_message_bytes'] <= transport['max_total_bytes']
+                        <= 4 * 1024 * 1024,
+                        'invalid_transport_plan')
+                self.service_kind = ServiceKind.APPLICATION
+                self.service_format = 'MTP1.message'
+                self.transport = dict(transport)
+                require(self.transport['max_messages'] * 2 <= p['max_frames'],
+                        'invalid_transport_plan')
+            elif is_service:
                 service = p['service']
                 require(type(service) is dict and set(service) in (
                         {'kind', 'format', 'application_expires_epoch_us'},
@@ -181,15 +214,20 @@ class RunAuthority:
             require(p['unit'] == expected_unit
                     and p['host_boot_id'] == host_boot_id and str(uuid.UUID(host_boot_id)) == host_boot_id,
                     'wrong_bench_host')
+            unit_values = (expected_unit,) if is_transport else (p['sender_unit'], expected_unit)
             require(all(type(value) is str and 1 <= len(value) <= 64
                         and value.isascii() and all(c.isalnum() or c in '-_' for c in value)
-                        for value in (p['sender_unit'], expected_unit)), 'invalid_bench_unit')
+                        for value in unit_values), 'invalid_bench_unit')
             self.local_peer = PeerID(**p['local_peer'])
             session = SessionKey(PeerID(**p['initiator']), PeerID(**p['responder']),
                                  bytes.fromhex(p['session_id']), bytes.fromhex(p['generation']))
-            self.sends = p['sender_unit'] == expected_unit
-            require(self.local_peer == (session.initiator if self.sends else session.responder),
+            require(self.local_peer in (session.initiator, session.responder),
                     'bench_endpoint_role_mismatch')
+            self.sends = ((self.local_peer == session.initiator)
+                          if is_transport else p['sender_unit'] == expected_unit)
+            if not is_transport:
+                require(self.local_peer == (session.initiator if self.sends else session.responder),
+                        'bench_endpoint_role_mismatch')
             if p.get('radio_modem')=='gfsk125':
                 require(type(radio_admission) is GfskAdmission,'explicit_gfsk_admission_required')
                 self.profile=GfskProfile.from_dict(p['profile'],board_id=1)
@@ -222,19 +260,27 @@ class RunAuthority:
                         <= MAX_AUTONOMOUS_HOLD_US - CLOCK_MARGIN_US
                         and radio_airtime_us(self.profile, 70) + 60000 <= REVERSE_LISTEN_US,
                         'data_burst_profile_cannot_fit')
-            obj = p['object']
-            require(type(obj) is dict and set(obj) == {'sha256', 'bytes', 'chunk_index', 'object_id'}
-                    and type(obj['bytes']) is int and 1 <= obj['bytes'] <= admitted_object_limit(p)
-                    and (not self.public32 or self.service_format != 'MR1.response'
-                         or self.mb1_descriptor_sha256 is not None or obj['bytes'] == 32768)
-                    and type(obj['chunk_index']) is int and 0 <= obj['chunk_index'] < 64,
-                    'invalid_bench_object_descriptor')
-            for name in ('sha256', 'object_id'):
-                require(type(obj[name]) is str and len(obj[name]) == 64
-                        and bytes.fromhex(obj[name]).hex() == obj[name], 'invalid_bench_object_digest')
+            if is_transport:
+                obj = None
+            else:
+                obj = p['object']
+                require(type(obj) is dict and set(obj) == {'sha256', 'bytes', 'chunk_index', 'object_id'}
+                        and type(obj['bytes']) is int and 1 <= obj['bytes'] <= admitted_object_limit(p)
+                        and (not self.public32 or self.service_format != 'MR1.response'
+                             or self.mb1_descriptor_sha256 is not None or obj['bytes'] == 32768)
+                        and type(obj['chunk_index']) is int and 0 <= obj['chunk_index'] < 64,
+                        'invalid_bench_object_descriptor')
+                for name in ('sha256', 'object_id'):
+                    require(type(obj[name]) is str and len(obj[name]) == 64
+                            and bytes.fromhex(obj[name]).hex() == obj[name],
+                            'invalid_bench_object_digest')
             secret = os.pread(self.fds['secret.bin'], 33, 0)
             self.route_record = {k: p[k] for k in ('initiator', 'responder', 'session_id', 'generation',
-                                                  'profile', 'object', 'sender_unit', 'country')}
+                                                  'profile', 'country')}
+            if is_transport:
+                self.route_record['transport'] = p['transport']
+            else:
+                self.route_record.update(object=p['object'], sender_unit=p['sender_unit'])
             if p.get('radio_modem') in ('gfsk125','gfsk250'):self.route_record['radio_modem']=p['radio_modem']
             if 'data_burst' in p:
                 self.route_record['data_burst'] = p['data_burst']
@@ -253,12 +299,17 @@ class RunAuthority:
                 p['issued_epoch_us'], p['expires_epoch_us'], 208, p['max_frames'], secret)
             # Retain the original admitted bytes and immutable service/object
             # values. A later mutation of plan or route is never a new grant.
-            service_binding=(self.service_kind,self.service_format,self.public32,self.mb1_descriptor_sha256,
-                             (obj['bytes'],obj['sha256']),self.grant.digest)
+            if is_transport:
+                service_binding=(self.service_kind,self.service_format,
+                                 canonical(self.transport),self.grant.digest)
+            else:
+                service_binding=(self.service_kind,self.service_format,self.public32,
+                                 self.mb1_descriptor_sha256,(obj['bytes'],obj['sha256']),
+                                 self.grant.digest)
             refs=(self.plan,self.plan_bytes,self.route_record,self.grant,
                   canonical(self.plan),canonical(self.route_record),service_binding)
             self._admission_refs=refs;self._captured_admission=lambda:refs
-            require(self.grant.max_frames <= 512
+            require(self.grant.max_frames <= (8192 if is_transport else 512)
                     and self.grant.expires_epoch_us - self.grant.issued_epoch_us <= MAX_GRANT_WINDOW_US,
                     'bench_grant_too_large')
             epoch, mono = clock()
@@ -266,7 +317,7 @@ class RunAuthority:
                     'bench_grant_not_current')
             self.deadline_us = mono + self.grant.expires_epoch_us - epoch
             self.application_deadline_us = mono + self.application_expires_epoch_us - epoch
-            if is_service and local_deadline_field in p:
+            if (is_service or is_transport) and local_deadline_field in p:
                 declared = p[local_deadline_field]
                 require(type(declared) is int and mono < declared < 2**63,
                         'invalid_original_service_deadline')
@@ -333,20 +384,51 @@ class RunAuthority:
         route = RouteBinding(self.grant.session, ServiceID(self.grant.session.responder, self.service_kind),
             str(uuid.UUID(bytes=self.grant.session.session_id)), self.grant.route_binding_digest,
             profile_digest, 1)
+        self.route = route
         duration = min(self.profile.lease_ms / 1000 - 3, (self.deadline_us - mono) / 1000000 - 3)
         require(duration > 5, 'bench_grant_too_short')
         self.deadlines = DeadlineSet(min(mono / 1000000 + duration, self.application_deadline_us / 1000000),
                                     self.deadline_us / 1000000,
                                     self.grant.expires_epoch_us / 1000000)
-        maximum = admitted_object_limit(self.plan)
-        window = policy_flow_window(self.plan['data_burst']) if 'data_burst' in self.plan else 4
+        if self.transport is None:
+            maximum = admitted_object_limit(self.plan)
+            window = policy_flow_window(self.plan['data_burst']) if 'data_burst' in self.plan else 4
+            total_frames = admitted_frame_limit(
+                self.plan, public32=self.public32 and self.service_format == 'MR1.response')
+        else:
+            maximum = self.transport['max_message_bytes']
+            window = min(4, max(1, maximum // 208))
+            total_frames = 128
         limits = CapabilityLimits(208, 208 * window, maximum, 0, window, maximum, 4, 1, 1,
-                                  admitted_frame_limit(self.plan, public32=self.public32 and self.service_format == 'MR1.response'), 32)
-        private = self.service_kind is ServiceKind.MESSAGE
-        feature = Feature.PROTECTED_MESSAGE_V2 if private else Feature.OBJECT_RESUME
-        self.contract = NegotiatedContract(1, frozenset({Feature.BYTE_CREDIT, Feature.SELECTIVE_ACK_32,
-            feature}), limits, route, self.deadlines,
-            TrafficClass.INTERACTIVE if private else TrafficClass.BULK, 1, self.owner_id)
+                                  total_frames, 32)
+        features = {Feature.BYTE_CREDIT, Feature.SELECTIVE_ACK_32}
+        if self.service_kind is ServiceKind.MESSAGE:
+            features.add(Feature.PROTECTED_MESSAGE_V2)
+        elif self.service_kind is ServiceKind.KNOWLEDGE:
+            features.add(Feature.OBJECT_RESUME)
+        traffic = TrafficClass.BULK if self.service_kind is ServiceKind.KNOWLEDGE else TrafficClass.INTERACTIVE
+        self.contract = NegotiatedContract(1, frozenset(features), limits, route, self.deadlines,
+            traffic, 1, self.owner_id)
+
+    def flow_key_for(self, flow_id):
+        """Return one admitted flow identity for this object or transport session."""
+        require(type(flow_id) is int and 1 <= flow_id < 2**64, 'invalid_flow_id')
+        if self.transport is None:
+            require(flow_id == 1, 'flow_not_admitted')
+            return self.flow_key
+        require(flow_id <= self.transport['max_messages'] * 2, 'flow_not_admitted')
+        initiator = (self.grant.session.initiator if flow_id % 2
+                     else self.grant.session.responder)
+        return FlowKey(self.grant.session, initiator, flow_id)
+
+    def contract_for_flow(self, flow_id):
+        """Return a fresh immutable contract for one admitted transport flow."""
+        self.flow_key_for(flow_id)
+        require(self.transport is not None, 'transport_contract_requires_session')
+        return NegotiatedContract(self.contract.version, self.contract.features,
+            self.contract.limits, self.contract.route, self.contract.deadlines,
+            self.contract.traffic_class, self.contract.authority_revision,
+            self.contract.admission_nonce)
 
     def _admission_current(self):
         try:
@@ -355,8 +437,14 @@ class RunAuthority:
                 and self.plan is refs[0] and self.plan_bytes is refs[1]
                 and self.route_record is refs[2] and self.grant is refs[3]
                 and canonical(self.plan)==refs[4] and canonical(self.route_record)==refs[5]
-                and (self.service_kind,self.service_format,self.public32,self.mb1_descriptor_sha256,
-                     (self.plan['object']['bytes'],self.plan['object']['sha256']),self.grant.digest)==binding)
+                and ((self.transport is not None
+                      and (self.service_kind,self.service_format,canonical(self.transport),
+                           self.grant.digest)==binding)
+                     or (self.transport is None
+                         and (self.service_kind,self.service_format,self.public32,
+                              self.mb1_descriptor_sha256,
+                              (self.plan['object']['bytes'],self.plan['object']['sha256']),
+                              self.grant.digest)==binding)))
         except (TypeError,ValueError,AttributeError,KeyError,IndexError):return False
 
     def admitted_service_binding(self):
@@ -401,7 +489,14 @@ class RunAuthority:
             return False
 
     def _request(self, request):
-        require(self.live() and request.flow == self.flow_key and request.route == self.contract.route
+        if self.transport is None:
+            admitted_flow = request.flow == self.flow_key
+        else:
+            try:
+                admitted_flow = request.flow == self.flow_key_for(request.flow.flow_id)
+            except (TypeError, ValueError):
+                admitted_flow = False
+        require(self.live() and admitted_flow and request.route == self.contract.route
                 and request.profile == self.carrier_profile
                 and request.scheduler_epoch == self.scheduler_epoch
                 and request.broker_epoch == self.broker_epoch

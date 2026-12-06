@@ -41,7 +41,7 @@ def test_full_chain_and_key_are_both_peer_identity():
 
 def test_service_namespace_is_separate_from_provider_identity():
     services = {ServiceID(B, kind) for kind in ServiceKind}
-    assert len(services) == 4
+    assert len(services) == 5
     assert ServiceID(A, ServiceKind.SAGE) not in services
 
 

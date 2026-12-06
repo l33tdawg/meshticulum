@@ -1,0 +1,55 @@
+{
+  "schema": "meshticulum.transport.mtp1.v1",
+  "status": "beta1_source_candidate",
+  "message_frame": {
+    "magic": "MTP1",
+    "version": 1,
+    "byte_order": "network",
+    "header": [
+      "magic:4",
+      "version:u8",
+      "kind:u8",
+      "flags:u8=0",
+      "content_type_bytes:u8",
+      "message_id:16",
+      "correlation_id:16",
+      "body_bytes:u32"
+    ],
+    "header_bytes": 44,
+    "maximum_message_bytes": 16384,
+    "maximum_content_type_bytes": 127,
+    "kinds": {
+      "1": "request",
+      "2": "response"
+    },
+    "correlation": "Requests carry a zero correlation ID. A response carries the request message ID.",
+    "encryption": "MTP1 is carried inside the mandatory ChaCha20-Poly1305 link frames. It does not provide a second application encryption layer."
+  },
+  "session_plan": {
+    "schema": "meshticulum.transport-session.v1",
+    "required_transport_fields": {
+      "protocol": "MTP1",
+      "max_message_bytes": "208..16384",
+      "max_messages": "1..256, counting request/reply exchanges",
+      "max_total_bytes": "at least max_message_bytes and at most 4 MiB"
+    },
+    "flow_mapping": {
+      "request": "2 * exchange_sequence - 1; initiated by session initiator",
+      "response": "2 * exchange_sequence; initiated by session responder"
+    },
+    "authority": "The complete peer/session/profile/transport policy and expiry are bound into the shared grant digest. The plan remains single-use for the local process session.",
+    "state": "The radio attempt journal and authenticated session counter/replay store remain authoritative for attempts, airtime, frame counters, expiry and replay.",
+    "revision": "Reopening a consumed plan, changing boot/session/profile/policy, expiry or replay state refuses operation."
+  },
+  "scope": {
+    "implemented": "A sequential request/reply exchange over real ReliableFlow, SessionCipher, worker and attempt journal composition. The separate MFP1 fabric layer multiplexes named ordered channels over repeated exchanges.",
+    "not_claimed": [
+      "TCP socket semantics",
+      "concurrent radio exchanges",
+      "autonomous discovery or routing",
+      "MeshCore or Reticulum wire compatibility",
+      "physical qualification of Raspberry Pi/E22",
+      "production private storage or fleet provisioning"
+    ]
+  }
+}

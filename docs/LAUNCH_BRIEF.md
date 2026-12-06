@@ -146,4 +146,4 @@ The goal is simple: build a transport people can use and evidence they can check
 | Article share card | [1200 x 630 PNG](../website/assets/social-card.png) |
 | Brand colors and artwork source | [Brand guide](../website/assets/BRAND.md) |
 
-Do not describe the alpha as a prebuilt firmware release. The release contains the SDK wheel, normalized source archive, firmware source-build guide and proof materials. Device instructions retain their experimental limits.
+Alpha.6 r2 contains one narrowly scoped experimental Heltec V4 sender image with exact rollback and flash evidence; it is not a general prebuilt firmware or matched two-endpoint appliance release. The SDK and source package retain the firmware source-build guide and proof materials. Device instructions retain their experimental limits.

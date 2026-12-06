@@ -1,10 +1,10 @@
 # Project preview
 
-Meshticulum is a [SAGE Foundation](https://sage-foundation.net/) project created and maintained by [Dhillon Andrew Kannabhiran](https://github.com/l33tdawg). The source and project website introduce the design, invite review and share measured results while development continues. The latest SDK update is the [experimental `1.0.0-alpha.4` prerelease](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.4-r2).
+Meshticulum is a [SAGE Foundation](https://sage-foundation.net/) project created and maintained by [Dhillon Andrew Kannabhiran](https://github.com/l33tdawg). The source and project website introduce the design, invite review and share measured results while development continues. The source tree contains an unreleased beta.1 application transport; the latest published artifact is the [experimental `1.0.0-alpha.6-r2` prerelease](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2).
 
 ## Scope of the announcement
 
-The repository contains reusable protocol, crypto, reliable flow, radio/IP drivers and verified public-resource code. It includes architecture diagrams, comparisons with published upstream figures, source tests and benchmark metadata. The original preview used `0.1.0`; the current package uses `1.0.0a4`. The release includes the SDK wheel, normalized source archive and firmware source-build materials. Its exact source, artifacts and hardware scope are recorded in [release status](RELEASE_READINESS.md). Optional prebuilt firmware is not included.
+The repository contains reusable protocol, crypto, reliable flow, radio/IP drivers and verified public-resource code. It includes architecture diagrams, comparisons with published upstream figures, source tests and benchmark metadata. The beta.1 candidate package uses `1.0.0b1`; the latest published package uses `1.0.0a6`. Alpha.6 r2 includes the SDK wheel, normalized source archive, one experimental Heltec V4 sender image and rollback evidence, but not a matched two-endpoint firmware bundle. Its exact source, artifacts and hardware scope are recorded in [release readiness](RELEASE_READINESS.md).
 
 Alpha.4 adds bounded stalled-window selective repair for an explicit train12
 flow that has physically drained while its logical window remains occupied.

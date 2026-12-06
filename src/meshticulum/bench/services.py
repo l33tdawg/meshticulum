@@ -33,6 +33,11 @@ def _shape(payload, format, *, public32=False,mb1_descriptor_sha256=None):
     elif format == 'MPF2.record':
         from meshticulum.privacy.forward_session import inspect_record
         inspect_record(payload)  # Shape only; endpoint crypto/native policy is external.
+    elif format in ('MTP1.request', 'MTP1.response'):
+        from meshticulum.transport.message import MessageKind, decode_message
+        message = decode_message(payload)
+        expected = MessageKind.REQUEST if format == 'MTP1.request' else MessageKind.RESPONSE
+        require(message.kind is expected, 'invalid_transport_message_kind')
     elif format == 'MR1.request':
         resource.decode_request(payload, public32=public32)
     else:
@@ -70,6 +75,7 @@ class ServiceTransfer:
         if type(flow) is BenchFlow:
             authority = flow.authority
             require(type(authority) is RunAuthority and authority.service_format is not None
+                    and authority.transport is None
                     and not flow.owner.retained and not flow.received and not flow.events
                     and not flow.flow.queued_bytes(), 'service_requires_fresh_flow')
             require(authority.contract.route.service.kind is authority.service_kind,

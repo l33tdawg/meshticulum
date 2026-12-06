@@ -1,4 +1,33 @@
-# Meshticulum alpha release status
+# Meshticulum release readiness
+
+## 1.0.0-beta.1 — unreleased candidate
+
+The beta.1 source candidate adds a public MTP1 request/reply transport,
+transport-session grants, sequential request/reply flow composition, the MFP1
+named-service connection fabric, paired endpoint provisioning, durable
+revocation and runnable radio examples. MFP1 multiplexes ordered application
+channels over one sequential radio session. It does not change the frozen MT05
+flow or firmware wire protocol.
+
+Release gates still open:
+
+- independent review of the new transport-session authority path;
+- physical A/B multi-channel fabric execution using the exact beta source,
+  including ordered DATA, FIN, reset/refusal and messaging/HTTP-style service
+  adaptation;
+- clean wheel and normalized source archive reproduction;
+- beta artifact manifests, checksums and publication records;
+- targeted hardware coverage for at least the currently supported Heltec USB
+  and Orange Pi SX1262 HAT paths;
+- explicit owner approval for a beta tag and publication.
+
+Until those gates close, `1.0.0b1` is a source candidate and must not be
+presented as a published release.
+
+The complete candidate source suite passed, with **42 skipped** and **172
+subtests passed**. The frozen-flow verifier, documentation, website, history,
+benchmark and repository-boundary checks passed. These are source controls,
+not the outstanding physical A/B beta campaign.
 
 ## 1.0.0-alpha.6 — 2026-12-06
 
@@ -22,9 +51,16 @@ original-deadline semantics remain retained. The
 [benchmark](../benchmarks/2026-12-06-alpha6-fast-turn/README.md) binds the
 timing boundaries and source/firmware identities.
 
-The Python package is `1.0.0a6`, targeting `v1.0.0-alpha.6`. Final release
-wheel, normalized source archive, manifest and public-download verification
-are recorded separately below after artifact construction.
+The Python package `1.0.0a6` is published as the immutable
+[`v1.0.0-alpha.6-r2` prerelease](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2)
+from source `5cb7f25a476df076ab0bc75871ef1b278fe59771`. The original
+`v1.0.0-alpha.6` release remains unchanged and points to the same source
+commit; r2 corrects the flat GitHub asset layout. The public wheel SHA-256 is
+`93c00222c6587609ef36a7cbb1b8f086244ca10a085cab463b4532d6c19a7ad7`
+and the normalized source archive SHA-256 is
+`b21f841d3b21410e90def32b074190971c44e4bc64dff47c840d9f8ebfa7c355`.
+The site update after publication is source commit
+`76799ffd9da55dba11d198ab822c315da44f20e9`; it changes public links only.
 
 ## 1.0.0-alpha.5 — 2026-11-13
 

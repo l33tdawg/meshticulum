@@ -31,7 +31,7 @@ used this firmware on two Heltec V4 boards: one synchronous/queued LoRa pair
 verified 8,164 bytes per mode at approximately 20 m. This separate finite RF
 result does not qualify Xiao, field range or a rebuilt firmware image.
 
-RadioLib, MeshCore-derived board support and platform components keep their upstream licenses. The Meshticulum source license does not relicense those inputs. The published SDK/source-build alpha passed its selected source/license/notice coverage review. Optional prebuilt firmware remains a separate distribution decision, with source/object/relink/notice companions and unresolved vendor-source identities retained for review. Full vendor SDK/compiler source-to-build correspondence and complete notice closure are not asserted. See the [published alpha scope](RELEASE_READINESS.md#published-distribution-sdk-and-firmware-source-build); a host-native stub test cannot close physical or distribution requirements.
+RadioLib, MeshCore-derived board support and platform components keep their upstream licenses. The Meshticulum source license does not relicense those inputs. Alpha.6 r2 publishes one exact experimental Heltec V4 sender image with its rollback image, source/build/flash evidence and an explicit warning that linked notices are incomplete. That limited image is not a matched two-endpoint firmware release and does not include the exact Alpha.6 receiver image. Full vendor SDK/compiler source-to-build correspondence, complete notice closure and a tested appliance firmware bundle remain required. See the [published alpha scope](RELEASE_READINESS.md#published-distribution-sdk-and-firmware-source-build); a host-native stub test cannot close physical or distribution requirements.
 
 ## Installed SDK on the measured radio path
 
@@ -55,6 +55,13 @@ retains the evidence and claim boundaries.
 ## Where to run Lantern jobs
 
 For an application on your own hardware, the [public file example](../examples/README.md) composes the existing finite workers, crypto, journals and verified chunks without Lantern or SAGE imports. Its [app-only flashing guide](FLASHING.md) uses the pinned esptool interface and a separately checked current rollback. These examples do not provision a fleet or supply native product authority.
+
+For a bounded application request/reply rather than a file, the
+[`message_service.py` example](../examples/message_service.py) keeps one
+approved radio session open while `MessageSession` creates fresh admitted
+request and response flows. See the
+[beta.1 transport contract](BETA1_TRANSPORT.md). It still consumes an
+operator-provisioned transport-session grant and current radio admission.
 
 The actual finite [radio node and service entry](https://github.com/l33tdawg/sage-lantern/tree/codex/meshticulum-boundary/software/meshticulum-integration/src/lantern_meshticulum/bench), [TCP entry](https://github.com/l33tdawg/sage-lantern/blob/codex/meshticulum-boundary/software/meshticulum-integration/src/lantern_meshticulum/ip/node.py) and pilot controller live in Lantern's `software/meshticulum-integration`. Its [firmware/runtime tooling](https://github.com/l33tdawg/sage-lantern/tree/codex/meshticulum-boundary/firmware/meshticulum-bench) owns product bundle builds, provisioning, staging, flashing and rollback. Meshticulum's explicit-input compile recipe does not duplicate those deployment scripts.
 

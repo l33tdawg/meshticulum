@@ -1,6 +1,6 @@
 # Meshticulum documentation
 
-Meshticulum brings bounded radio transfers, authenticated service boundaries and verified resources into a system intended to span LoRa and IP. This guide starts with the design, then follows the source and the evidence needed to qualify it. Experimental alpha.6 adds authenticated fast turn ends and two independent 64 KiB samples at **4,003.905** and **4,059.722 useful B/s** including sender process startup; start with the [SDK installation guide](SDK_GUIDE.md#install-the-alpha-or-checkout).
+Meshticulum brings bounded radio transfers, authenticated service boundaries and verified resources into a system intended to span LoRa and IP. The source tree now contains an unreleased **beta.1 application transport** with MTP1 request/reply messages, sequential radio sessions and the MFP1 connection fabric for named, multiplexed service channels. The latest published artifact is [alpha.6 r2](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2), including the authenticated fast-turn implementation and two independent 64 KiB results at **4,003.905** and **4,059.722 useful B/s**. Start with the [beta.1 transport guide](BETA1_TRANSPORT.md) or [connection fabric](FABRIC.md), or the [SDK installation guide](SDK_GUIDE.md#install-the-alpha-or-checkout) for the published alpha.
 
 ## Understand the project
 
@@ -8,6 +8,9 @@ Meshticulum brings bounded radio transfers, authenticated service boundaries and
 | --- | --- |
 | [Project preview](PROJECT_PREVIEW.md) | The public source and website scope, measured claims and published alpha |
 | [Roadmap](ROADMAP.md) | Current evidence, the published alpha scope and plans after alpha |
+| [Shipping plan](SHIPPING.md) | The January critical path, release blockers and beta.1 freeze policy |
+| [Beta.1 release notes](BETA1_RELEASE_NOTES.md) | Public-scope summary and installation entry point for the candidate |
+| [Beta.1 publication handoff](BETA1_PUBLICATION.md) | Exact evidence, tag, draft-release and approval sequence |
 | [Repository history](REPOSITORY_HISTORY.md) | Preserved extraction history and the current Meshticulum/Lantern boundary |
 | [Attribution and project family](PROJECT_FAMILY.md) | SAGE Foundation stewardship, the main SAGE repository and the separate Lantern product repository |
 | [Why Meshticulum](WHY.md) | The gap we are trying to close and the priorities drawn from embedded radio meshes and secure networking |
@@ -29,6 +32,11 @@ Start with [installation and the standalone test command](../README.md#install-a
 | Guide | Use it when you need to… |
 | --- | --- |
 | [Tester guide](TESTER_GUIDE.md) | Try the desktop example, build firmware, choose a flashing path and report a result |
+| [Beta.1 two-node deployment](BETA1_DEPLOYMENT.md) | Provision two endpoints and run an authenticated MFP1 service connection |
+| [Beta.1 application transport](BETA1_TRANSPORT.md) | Exchange bounded request/reply messages over an admitted radio session |
+| [Connection fabric](FABRIC.md) | Build named, multiplexed messaging, RPC and HTTP-style services over a session |
+| [Transport provisioning](TRANSPORT_PROVISIONING.md) | Create paired grants, protect the shared secret and revoke a session |
+| [Fabric hardware acceptance](TRANSPORT_ACCEPTANCE.md) | Verify two endpoint records as one physical named-service connection |
 | [Contributing](../CONTRIBUTING.md) | Choose a tester, documentation or offline source contribution and run the review checks |
 | [Transport source update](TRANSPORT_SOURCE_UPDATE.md) | Review the GFSK, byte-bundle and opaque-relay source additions and their qualification limits |
 | [Signed radio file example](../examples/BUNDLE.md) | Compose the existing MB1 service for five-part 100 kB transfer under independently approved grants |
@@ -39,7 +47,7 @@ Start with [installation and the standalone test command](../README.md#install-a
 | [Lantern's SAGE integration](SAGE_INTEGRATION.md) | Understand the separate owning repository for protected capture, replay and private inbox admission |
 | [Extraction and provenance](EXTRACTION.md) | Trace code to its original snapshot, inspect frozen flow pins or understand package bridges |
 | [Coordinated public pilot](HARDWARE_PILOT.md) | Follow native provisioning, relay provenance, publisher verification and the remaining physical checks |
-| [Alpha release status](RELEASE_READINESS.md) | Check alpha.6 artifacts and hardware evidence, earlier releases and remaining qualification |
+| [Release readiness](RELEASE_READINESS.md) | Check beta.1 candidate gates, alpha.6 artifacts and retained qualification |
 | [Third-party inventory](THIRD_PARTY.md) | Identify runtime and firmware dependencies and outstanding redistribution requirements |
 | [Repository instructions](../AGENTS.md) | Change transport or integration behavior while preserving its contracts and writer ownership |
 | [Frozen flow history](../src/meshticulum/flow/README.md) | Inspect the accepted candidate's revisions, invariants and historical source controls |

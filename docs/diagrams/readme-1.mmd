@@ -1,5 +1,6 @@
 flowchart TB
-    APP["Private messages<br/>Public resources"] --> SVC["Separate service adapters"]
+    APP["Messaging, HTTP-style services<br/>Public resources"] --> FABRIC["MFP1 named services<br/>Multiplexed ordered channels"]
+    FABRIC --> SVC["Separate service adapters"]
     SVC --> FLOW["Bounded reliable flow<br/>Credit, ACKs and retries"]
     FLOW --> AUTH["Authenticated session<br/>Peer, expiry and replay bindings"]
     AUTH --> WORKER["Exclusive radio worker<br/>Attempt and airtime journals"]

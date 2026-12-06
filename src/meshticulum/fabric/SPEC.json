@@ -1,0 +1,48 @@
+{
+  "schema": "meshticulum.fabric.mfp1.v1",
+  "status": "beta1_source_candidate",
+  "purpose": "Bounded connection-oriented, multiplexed application fabric over Meshticulum message sessions.",
+  "frame": {
+    "magic": "MFP1",
+    "version": 1,
+    "header": [
+      "magic:4",
+      "version:u8",
+      "kind:u8",
+      "flags:u8; bit0=more",
+      "reserved:u8=0",
+      "channel_id:u32",
+      "sequence:u32",
+      "offset:u64",
+      "receive_window:u16",
+      "body_bytes:u16"
+    ],
+    "kinds": {
+      "0": "noop",
+      "1": "open",
+      "2": "open_ok",
+      "3": "open_refused",
+      "4": "data",
+      "5": "fin",
+      "6": "reset",
+      "7": "poll"
+    }
+  },
+  "semantics": {
+    "connections": "Each nonzero channel is an ordered, bounded application connection.",
+    "service_names": "OPEN binds a channel to a named local service.",
+    "multiplexing": "The initiator round-robins open channels over sequential MessageSession exchanges.",
+    "flow_control": "Every frame advertises a bounded receive window; the peer cannot send beyond it.",
+    "polling": "Idle connections use a bounded poll interval; a continuation flag requests the next turn immediately when peer data remains.",
+    "half_close": "FIN closes one direction and remains paired with the reverse direction.",
+    "reset": "RESET terminates the channel without claiming successful delivery.",
+    "scope": "This is an application transport fabric, not transparent IP, a TUN device, DHCP, DNS or internet routing."
+  },
+  "limits": {
+    "maximum_channels": 64,
+    "maximum_frame_bytes": 16384,
+    "maximum_service_bytes": 127,
+    "maximum_reason_bytes": 127,
+    "maximum_channel_buffer_bytes": 65535
+  }
+}
