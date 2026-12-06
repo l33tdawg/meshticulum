@@ -1,0 +1,256 @@
+# Beta.1 two-node deployment
+
+This is the shortest supported path from two owned radio endpoints to one
+authenticated MTP1 request/reply exchange. It is a deployment line runbook, not
+RF permission or a production acceptance receipt.
+
+## What beta.1 can deploy
+
+Beta.1 supports one initiator and one responder over a direct admitted radio
+path. Each exchange is one bounded request followed by one bounded response.
+The same worker, pairwise secret, replay store and attempt journal remain
+exclusive to that session across both directions.
+
+Supported source paths are:
+
+| Path | Initiator | Responder |
+| --- | --- | --- |
+| USB/Heltec | Heltec V4 over USB | Heltec V4 over USB |
+| HAT/Heltec | Orange Pi 5 Plus SX1262 HAT | Heltec V4 over USB |
+
+The HAT path is board-specific. Matching the SX1262 chip alone is insufficient.
+The XIAO target remains build-only until its physical acceptance closes.
+
+## Definition of ready
+
+Steve has a real two-node beta path when all of these are true:
+
+1. Both endpoints run an independently recorded firmware identity and build.
+2. Both hosts read their current Linux boot IDs.
+3. A paired grant is created once and split to the two hosts over a protected
+   management channel.
+4. The responder starts first and the initiator second.
+5. The initiator receives the correlated response body.
+6. The responder records and publishes the received request under its local
+   policy.
+7. Both endpoint children disarm, close descriptors and exit cleanly.
+8. `tools/verify_transport_acceptance.py` accepts the two endpoint records.
+9. Fresh expired and revoked grants refuse before transmit.
+10. A loss/retry case remains retained as evidence.
+
+Source tests and loopback exchange are prerequisite controls, not the radio
+acceptance in steps 4 through 10.
+
+## 1. Install the candidate and source examples
+
+Use Python 3.11 or later on each Linux endpoint:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install /secure/meshticulum-1.0.0b1-py3-none-any.whl
+tar -xzf /secure/meshticulum-1.0.0b1.tar.gz
+cd meshticulum-1.0.0b1
+```
+
+The hardware examples are checkout files, not installed console commands.
+Keep the source archive and release commit with the endpoint evidence.
+
+Run the no-hardware control first:
+
+```sh
+PYTHONPATH=src:examples .venv/bin/python \
+  examples/message_service_loopback.py
+```
+
+It must produce one correlated JSON response without importing a radio driver.
+
+## 2. Record the radio firmware
+
+Build the selected target from the pinned recipe and retain `SOURCE.json`,
+`evidence/BUILD.json`, the application binary, ELF, map, bootloader and
+partition file. Flash only a board whose exact layout and rollback are known.
+
+Create the compact firmware identity used by the hardware example:
+
+```sh
+mkdir -m 700 firmware-identity
+PYTHONPATH=src:examples .venv/bin/python examples/radio_file.py \
+  firmware-identity \
+  --firmware-source /secure/build/SOURCE.json \
+  --firmware-source-sha256 "$SOURCE_SHA256" \
+  --output firmware-identity/identity.json
+```
+
+Retain the printed identity and file hash. Beta.1 changes the host application
+layer, not the firmware wire protocol. Alpha.6 r2 includes one experimental
+Heltec V4 sender image and rollback, but it does not publish the exact receiver
+image used in the Alpha.6 benchmark or a matched two-endpoint firmware bundle.
+
+## 3. Create the two application peer IDs
+
+If the application already owns 32-byte identity identifiers, use those. For a
+self-contained beta exercise, create one unique 32-byte identifier on each
+host and record its provenance:
+
+```sh
+python3 -c 'import secrets; print(secrets.token_hex(32))'
+```
+
+Use a stable application chain name such as `ehn-private` and assign one result
+to each endpoint. These values pin the two participants in the grant. They are
+not a replacement for an application certificate, key-enrollment system or
+proof of a human operator. A relay-safe private envelope remains an
+application-layer responsibility.
+
+## 4. Prepare the radio profile and admission
+
+The included SF5/BW500 files are examples for the recorded 902-928 MHz bench
+path:
+
+- `examples/beta1/radio-profile-sf5-bw500.json`
+- `examples/beta1/admission-sf5-bw500-my.json`
+
+Copy and review them for the actual country, antenna, power and waveform. Make
+the working files owner-private:
+
+```sh
+install -m 600 examples/beta1/radio-profile-sf5-bw500.json \
+  /secure/handoff/radio-profile.json
+install -m 600 examples/beta1/admission-sf5-bw500-my.json \
+  /secure/handoff/admission.json
+sha256sum /secure/handoff/radio-profile.json /secure/handoff/admission.json
+```
+
+`--antenna-confirmed` is an operator assertion, not a program check. Use it only
+after confirming the physical antenna and regional rules at both endpoints.
+
+## 5. Provision one paired session
+
+Read each current host boot identity:
+
+```sh
+cat /proc/sys/kernel/random/boot_id
+```
+
+Create one output directory under an owner-private parent:
+
+```sh
+mkdir -m 700 /secure/handoff
+meshticulum-transport-provision create \
+  --output /secure/handoff/beta1-pair-20261206 \
+  --initiator-unit beta-node-a \
+  --responder-unit beta-node-b \
+  --initiator-chain ehn-private \
+  --initiator-agent "$NODE_A_AGENT_ID" \
+  --responder-chain ehn-private \
+  --responder-agent "$NODE_B_AGENT_ID" \
+  --initiator-boot-id "$NODE_A_BOOT_ID" \
+  --responder-boot-id "$NODE_B_BOOT_ID" \
+  --profile-json /secure/handoff/radio-profile.json \
+  --country MY \
+  --antenna-confirmed \
+  --duration-seconds 600 \
+  --max-message-bytes 4096 \
+  --max-messages 8 \
+  --max-total-bytes 32768 \
+  --max-frames 512
+```
+
+Move only `initiator/` to node A and only `responder/` to node B. Verify each
+side before use:
+
+```sh
+stat -c '%a %U %n' grant.json secret.bin active
+sha256sum grant.json
+meshticulum-transport-provision inspect --directory .
+```
+
+The local `grant.json` hash must match `PROVISIONING.json`. Do not copy both
+complete endpoint directories to one appliance. Do not reuse a consumed grant.
+
+## 6. Start responder, then initiator
+
+Create the request and response bodies in the private state directory. The
+included `examples/beta1/request.json` and `response.json` are safe offline
+examples.
+
+Responder:
+
+```sh
+sudo PYTHONPATH=src:examples .venv/bin/python examples/message_service.py \
+  --grant-directory /secure/node/responder \
+  --grant-sha256 "$RESPONDER_GRANT_SHA256" \
+  --admission /secure/node/admission.json \
+  --admission-sha256 "$ADMISSION_SHA256" \
+  --firmware-source /secure/node/firmware-identity/identity.json \
+  --firmware-source-sha256 "$FIRMWARE_IDENTITY_SHA256" \
+  --unit beta-node-b --interface usb \
+  --device /dev/serial/by-id/... --usb-serial "$NODE_B_USB_SERIAL" \
+  --response /secure/node/response.json \
+  --request-output /secure/node/received-request.json \
+  > /secure/node/responder-result.json
+```
+
+Initiator:
+
+```sh
+sudo PYTHONPATH=src:examples .venv/bin/python examples/message_service.py \
+  --grant-directory /secure/node/initiator \
+  --grant-sha256 "$INITIATOR_GRANT_SHA256" \
+  --admission /secure/node/admission.json \
+  --admission-sha256 "$ADMISSION_SHA256" \
+  --firmware-source /secure/node/firmware-identity/identity.json \
+  --firmware-source-sha256 "$FIRMWARE_IDENTITY_SHA256" \
+  --unit beta-node-a --interface usb \
+  --device /dev/serial/by-id/... --usb-serial "$NODE_A_USB_SERIAL" \
+  --request /secure/node/request.json \
+  --response-output /secure/node/received-response.json \
+  > /secure/node/initiator-result.json
+```
+
+For the HAT initiator, use `--interface hat` and the reviewed `--hat-spi-hz`
+selection instead of the USB device arguments. Both commands may transmit DATA
+or ACKs. Start the responder first and keep exclusive ownership for the full
+original window.
+
+## 7. Verify the exchange
+
+```sh
+PYTHONPATH=src .venv/bin/python tools/verify_transport_acceptance.py \
+  /secure/node/initiator-result.json \
+  /secure/node/responder-result.json \
+  --source-commit "$MESHTICULUM_COMMIT" \
+  --output /secure/node/acceptance.json
+```
+
+Retain both raw endpoint results, the response/request bodies and the acceptance
+receipt. The receipt is a local consistency check, not a signed hardware
+attestation.
+
+## 8. Refusal and cleanup controls
+
+Use fresh grants for these checks; never edit a consumed plan:
+
+- let one unspent grant expire and require refusal before transmit;
+- revoke one fresh grant and require refusal;
+- retain one injected or naturally observed loss/retry exchange;
+- require both endpoint jobs to disarm, close descriptors and exit.
+
+Revoke retired endpoint grants without deleting their evidence:
+
+```sh
+meshticulum-transport-provision revoke --directory /secure/node/initiator
+meshticulum-transport-provision revoke --directory /secure/node/responder
+```
+
+## Current beta boundaries
+
+MTP1 is bounded request/reply, not a general TCP socket. It has no concurrent
+streams, discovery, relay routing, autonomous retry campaign or
+MeshCore/Reticulum wire compatibility. The pairwise pre-shared session model
+does not supply forward secrecy or automated enrollment. Applications needing
+relay-safe private content must layer a suitable recipient-encrypted envelope.
+
+The beta tag remains blocked until the two endpoint records pass the acceptance
+verifier, loss/expiry/revocation controls close, and the owner approves the
+exact source and artifact hashes.

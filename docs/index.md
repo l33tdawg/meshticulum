@@ -32,6 +32,7 @@ Start with [installation and the standalone test command](../README.md#install-a
 | Guide | Use it when you need to… |
 | --- | --- |
 | [Tester guide](TESTER_GUIDE.md) | Try the desktop example, build firmware, choose a flashing path and report a result |
+| [Beta.1 two-node deployment](BETA1_DEPLOYMENT.md) | Provision two endpoints and run one authenticated MTP1 request/reply |
 | [Beta.1 application transport](BETA1_TRANSPORT.md) | Exchange bounded request/reply messages over an admitted radio session |
 | [Transport provisioning](TRANSPORT_PROVISIONING.md) | Create paired grants, protect the shared secret and revoke a session |
 | [MTP1 hardware acceptance](TRANSPORT_ACCEPTANCE.md) | Verify two endpoint records as one physical request/reply exchange |

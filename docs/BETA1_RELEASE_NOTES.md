@@ -30,7 +30,9 @@ python -I -c "from importlib.metadata import version; import meshticulum; print(
 ```
 
 The source archive includes the examples, radio firmware source and pinned
-build recipe. It does not include prebuilt MCU firmware.
+build recipe. Alpha.6 r2 separately publishes one experimental Heltec V4
+sender image and its rollback, but beta.1 does not claim a matched
+two-endpoint firmware bundle or include the exact Alpha.6 receiver image.
 
 ## First application
 
@@ -55,7 +57,9 @@ meshticulum-transport-provision create --help
 
 See the [transport guide](BETA1_TRANSPORT.md),
 [provisioning guide](TRANSPORT_PROVISIONING.md) and
-[hardware acceptance procedure](TRANSPORT_ACCEPTANCE.md).
+[hardware acceptance procedure](TRANSPORT_ACCEPTANCE.md). The
+[two-node deployment runbook](BETA1_DEPLOYMENT.md) consolidates installation,
+firmware identity, provisioning, message exchange and acceptance.
 
 ## Current boundaries
 

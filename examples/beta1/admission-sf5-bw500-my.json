@@ -1,0 +1,18 @@
+{
+  "country": "MY",
+  "waveforms": [
+    [
+      921375000,
+      500000,
+      5,
+      5,
+      0,
+      32,
+      18
+    ]
+  ],
+  "min_lease_ms": 1000,
+  "max_lease_ms": 60000,
+  "max_boot_attempts": 1024,
+  "max_boot_estimated_airtime_us": 300000000
+}

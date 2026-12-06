@@ -47,9 +47,16 @@ original-deadline semantics remain retained. The
 [benchmark](../benchmarks/2026-12-06-alpha6-fast-turn/README.md) binds the
 timing boundaries and source/firmware identities.
 
-The Python package is `1.0.0a6`, targeting `v1.0.0-alpha.6`. Final release
-wheel, normalized source archive, manifest and public-download verification
-are recorded separately below after artifact construction.
+The Python package `1.0.0a6` is published as the immutable
+[`v1.0.0-alpha.6-r2` prerelease](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2)
+from source `5cb7f25a476df076ab0bc75871ef1b278fe59771`. The original
+`v1.0.0-alpha.6` release remains unchanged and points to the same source
+commit; r2 corrects the flat GitHub asset layout. The public wheel SHA-256 is
+`93c00222c6587609ef36a7cbb1b8f086244ca10a085cab463b4532d6c19a7ad7`
+and the normalized source archive SHA-256 is
+`b21f841d3b21410e90def32b074190971c44e4bc64dff47c840d9f8ebfa7c355`.
+The site update after publication is source commit
+`76799ffd9da55dba11d198ab822c315da44f20e9`; it changes public links only.
 
 ## 1.0.0-alpha.5 — 2026-11-13
 

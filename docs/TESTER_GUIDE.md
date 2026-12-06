@@ -29,7 +29,8 @@ python examples/offline_resource_demo.py
 ```
 
 Keep the commit printed by `git rev-parse HEAD`. The import check should show
-the version in that checkout's `pyproject.toml` (`1.0.0a4` for this checkout)
+the version in that checkout's `pyproject.toml` (`1.0.0b1` for this beta.1
+candidate checkout)
 and a path in your virtual environment's `site-packages`. CLI help
 should list `serve`, `serve-cache` and `fetch`; it starts no service.
 
@@ -85,8 +86,11 @@ expected application version. See the [full recipe](FIRMWARE_RECIPE.md).
 
 ## 3. Flash, then check the device
 
-There is no prebuilt firmware download. Choose the procedure for your actual
-board and current contents:
+Alpha.6 r2 separately publishes an experimental Heltec V4 sender image and
+rollback image for the exact identities recorded in that release. It does not
+include the exact receiver image used in the benchmark or a matched
+two-endpoint firmware bundle. For any other board or role, build from the
+pinned recipe. Choose the procedure for your actual board and current contents:
 
 - **Spare development board whose contents you can replace:** follow
   [first installation](DEVICE_SETUP.md#flashing-a-spare-development-board).

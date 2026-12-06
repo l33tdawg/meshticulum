@@ -8,6 +8,9 @@ attempt accounting.
 This is an integration candidate, not a claim that every prerequisite for a
 tagged release or physical product acceptance has closed.
 
+For the complete two-node operator path, use the
+[beta.1 deployment runbook](BETA1_DEPLOYMENT.md).
+
 ## What the transport provides
 
 - A strict binary MTP1 message frame with bounded body and content-type bytes.

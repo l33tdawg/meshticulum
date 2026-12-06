@@ -8,7 +8,7 @@ blocker.
 
 The current source candidate is **Meshticulum 1.0.0b1**. It adds the first
 application-facing MTP1 request/reply transport over the unchanged reliable
-radio flow. The latest published artifact remains alpha.5 until a beta tag and
+radio flow. The latest published artifact remains alpha.6 r2 until a beta tag and
 artifacts are explicitly approved.
 
 The January Lantern target is a product deadline, not a reason to relabel

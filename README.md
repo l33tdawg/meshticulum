@@ -12,8 +12,9 @@ request/reply API, [shipping plan](docs/SHIPPING.md) for the January release
 critical path, and [release readiness](docs/RELEASE_READINESS.md) for the
 published alpha.6 and remaining qualification. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).
 
-Alpha.6 turns the authenticated fast turn-end experiment into a measured
-public implementation. Two independent 65,536-byte Unit B -> Unit A LoRa
+[Alpha.6](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2)
+turns the authenticated fast turn-end experiment into a measured public
+implementation. Two independent 65,536-byte Unit B -> Unit A LoRa
 transfers completed from sender process startup through authenticated receipt
 at **4,003.905** and **4,059.722 useful B/s**. Both used the same
 SF5/BW500 profile, verified the complete file at the receiver, recorded zero
@@ -75,6 +76,7 @@ without owning a radio or making an RF decision.
 | --- | --- | --- |
 | Try the SDK offline (**Level 0**) | [Testers' Guide](docs/TESTER_GUIDE.md#1-try-it-on-your-computer) | The signed-resource demo and its `Verified public chunk: 287 bytes` result |
 | Try the beta.1 API offline (**Level 0**) | [Beta.1 application transport](docs/BETA1_TRANSPORT.md) | `python examples/message_service_loopback.py` prints a correlated JSON response |
+| Deploy two beta.1 message nodes (**Level 4**) | [Beta.1 two-node deployment](docs/BETA1_DEPLOYMENT.md) | One authenticated correlated request/reply plus an acceptance receipt |
 | Reproduce the firmware build (**Level 1**) | [Firmware recipe](docs/FIRMWARE_RECIPE.md) | `SOURCE.json`, `BUILD.json` and target output hashes |
 | Install on a spare matching board (**Level 2**) | [Device setup](docs/DEVICE_SETUP.md) | Exact board/image identity, inspection and recovery result |
 | Check app-only update and rollback (**Level 3**) | [Flashing and rollback](docs/FLASHING.md) | Current/backup correspondence and the completed rollback check |

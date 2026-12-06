@@ -31,7 +31,7 @@ used this firmware on two Heltec V4 boards: one synchronous/queued LoRa pair
 verified 8,164 bytes per mode at approximately 20 m. This separate finite RF
 result does not qualify Xiao, field range or a rebuilt firmware image.
 
-RadioLib, MeshCore-derived board support and platform components keep their upstream licenses. The Meshticulum source license does not relicense those inputs. The published SDK/source-build alpha passed its selected source/license/notice coverage review. Optional prebuilt firmware remains a separate distribution decision, with source/object/relink/notice companions and unresolved vendor-source identities retained for review. Full vendor SDK/compiler source-to-build correspondence and complete notice closure are not asserted. See the [published alpha scope](RELEASE_READINESS.md#published-distribution-sdk-and-firmware-source-build); a host-native stub test cannot close physical or distribution requirements.
+RadioLib, MeshCore-derived board support and platform components keep their upstream licenses. The Meshticulum source license does not relicense those inputs. Alpha.6 r2 publishes one exact experimental Heltec V4 sender image with its rollback image, source/build/flash evidence and an explicit warning that linked notices are incomplete. That limited image is not a matched two-endpoint firmware release and does not include the exact Alpha.6 receiver image. Full vendor SDK/compiler source-to-build correspondence, complete notice closure and a tested appliance firmware bundle remain required. See the [published alpha scope](RELEASE_READINESS.md#published-distribution-sdk-and-firmware-source-build); a host-native stub test cannot close physical or distribution requirements.
 
 ## Installed SDK on the measured radio path
 

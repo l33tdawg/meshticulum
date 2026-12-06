@@ -12,9 +12,9 @@ The [public radio examples](../examples/README.md) have two fresh five-part 100 
 
 ## Install the alpha or checkout
 
-Use Python **3.11 or later**. Package version **`1.0.0a6`** targets the `v1.0.0-alpha.6` GitHub prerelease. Download the wheel from that release page and install the local file, or use the source-checkout commands below. [Release status](RELEASE_READINESS.md) distinguishes the artifact checks from hardware measurements.
+Use Python **3.11 or later**. Package version **`1.0.0a6`** is published as the corrected immutable `v1.0.0-alpha.6-r2` GitHub prerelease. Download the wheel from that release page and install the local file, or use the source-checkout commands below. [Release readiness](RELEASE_READINESS.md) distinguishes the artifact checks from hardware measurements and the unreleased beta.1 candidate.
 
-Verify the downloaded wheel against the release's `SHA256SUMS` before installation. The accompanying manifest records the source commit and each asset hash. The release also includes the normalized source archive, firmware source-build guide and validation records. Prebuilt firmware is not included.
+Verify the downloaded wheel against the release's `SHA256SUMS` before installation. The accompanying manifest records the source commit and each asset hash. The release also includes the normalized source archive, firmware source-build guide and validation records. Alpha.6 r2 separately includes one experimental Heltec V4 sender image, its exact rollback image and flash evidence; it does not contain the exact receiver image or a matched two-endpoint firmware bundle.
 
 ```sh
 python3 -m venv .venv
@@ -23,7 +23,7 @@ python -m pip install ./meshticulum-1.0.0a6-py3-none-any.whl
 ```
 
 ```sh
-git clone --branch v1.0.0-alpha.6 https://github.com/l33tdawg/meshticulum.git
+git clone --branch v1.0.0-alpha.6-r2 https://github.com/l33tdawg/meshticulum.git
 cd meshticulum
 python3 -m venv .venv
 source .venv/bin/activate

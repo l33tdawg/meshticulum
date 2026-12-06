@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 
@@ -20,10 +21,10 @@ def require(value, reason):
         raise SystemExit(reason)
 
 
-def run(*args, env=None, capture=False):
+def run(*args, env=None, capture=False, cwd=ROOT):
     result = subprocess.run(
         [str(arg) for arg in args],
-        cwd=ROOT,
+        cwd=cwd,
         env=env,
         capture_output=capture,
         text=True,
@@ -60,6 +61,15 @@ def git(*args, capture=True):
     return run("git", *args, capture=capture)
 
 
+def clean_export(destination):
+    archive = destination.parent / (destination.name + ".tar")
+    git("archive", "--format=tar", "--output", archive, "HEAD", capture=False)
+    destination.mkdir()
+    with tarfile.open(archive) as source:
+        source.extractall(destination)
+    archive.unlink()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -94,10 +104,15 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="meshticulum-release-") as temporary:
         builds = []
+        raw_wheel_hashes = []
+        raw_sdist_hashes = []
         for index in range(2):
+            source = Path(temporary) / f"source-{index}"
+            clean_export(source)
             raw = Path(temporary) / f"raw-{index}"
             raw.mkdir()
-            run(sys.executable, "-m", "build", "--outdir", raw, env=env)
+            run(sys.executable, "-m", "build", "--no-isolation", "--outdir", raw,
+                env=env, cwd=source)
             wheels = sorted(raw.glob("*.whl"))
             sdists = sorted(raw.glob("*.tar.gz"))
             require(len(wheels) == 1 and len(sdists) == 1, "unexpected_release_build_output")
@@ -105,20 +120,48 @@ def main():
                     "wheel_version_mismatch")
             require(sdists[0].name == f"meshticulum-{candidate_version}.tar.gz",
                     "sdist_version_mismatch")
-            normalized = Path(temporary) / f"normalized-{index}.tar.gz"
-            run(sys.executable, "tools/normalize_sdist.py", sdists[0], normalized,
+            normalized_wheel = Path(temporary) / f"normalized-{index}.whl"
+            normalized_sdist = Path(temporary) / f"normalized-{index}.tar.gz"
+            run(sys.executable, ROOT / "tools/normalize_wheel.py",
+                wheels[0], normalized_wheel,
                 "--source-date-epoch", str(epoch), env=env)
-            builds.append((wheels[0], normalized))
-        require(sha256(builds[0][0]) == sha256(builds[1][0]),
-                "wheel_build_not_reproducible")
-        require(sha256(builds[0][1]) == sha256(builds[1][1]),
+            run(sys.executable, ROOT / "tools/normalize_sdist.py", sdists[0],
+                normalized_sdist,
+                "--source-date-epoch", str(epoch), env=env)
+            raw_wheel_hashes.append(sha256(wheels[0]))
+            raw_sdist_hashes.append(sha256(sdists[0]))
+            builds.append((normalized_wheel, normalized_sdist))
+        require(len(set(sha256(path[0]) for path in builds)) == 1,
+                "normalized_wheel_not_reproducible")
+        require(len(set(sha256(path[1]) for path in builds)) == 1,
                 "normalized_sdist_not_reproducible")
-        wheel = output / builds[0][0].name
+        wheel = output / f"meshticulum-{candidate_version}-py3-none-any.whl"
         normalized = output / f"meshticulum-{candidate_version}.tar.gz"
         wheel.write_bytes(builds[0][0].read_bytes())
         normalized.write_bytes(builds[0][1].read_bytes())
         run(sys.executable, "tools/check_repository_boundary.py",
             "--wheel", wheel, "--sdist", normalized, env=env)
+
+        rebuilt = Path(temporary) / "wheel-from-sdist"
+        rebuilt.mkdir()
+        sdist_source = Path(temporary) / "sdist-source"
+        sdist_source.mkdir()
+        with tarfile.open(normalized) as source:
+            source.extractall(sdist_source)
+        projects = list(sdist_source.iterdir())
+        require(len(projects) == 1 and (projects[0] / "pyproject.toml").is_file(),
+                "unexpected_normalized_sdist_layout")
+        rebuilt_raw = Path(temporary) / "wheel-from-sdist-raw"
+        rebuilt_raw.mkdir()
+        run(sys.executable, "-m", "build", "--wheel", "--no-isolation",
+            "--outdir", rebuilt_raw, env=env, cwd=projects[0])
+        rebuilt_wheels = sorted(rebuilt_raw.glob("*.whl"))
+        require(len(rebuilt_wheels) == 1, "unexpected_sdist_wheel_output")
+        rebuilt_normalized = rebuilt / "wheel.whl"
+        run(sys.executable, ROOT / "tools/normalize_wheel.py", rebuilt_wheels[0],
+            rebuilt_normalized, "--source-date-epoch", str(epoch), env=env)
+        require(sha256(rebuilt_normalized) == sha256(wheel),
+                "sdist_rebuilt_wheel_mismatch")
 
     artifacts = []
     for path in (wheel, normalized):
@@ -137,6 +180,12 @@ def main():
         "source_date_epoch": epoch,
         "python": sys.version.split()[0],
         "artifacts": artifacts,
+        "raw_wheel_sha256": raw_wheel_hashes,
+        "raw_sdist_sha256": raw_sdist_hashes,
+        "clean_exports": 2,
+        "normalized_wheels_identical": True,
+        "normalized_sdists_identical": True,
+        "sdist_rebuilt_wheel_identical": True,
         "firmware_inputs_sha256": sha256(firmware_lock),
         "transport_spec_sha256": sha256(transport_spec),
         "publication_authorized": False,
