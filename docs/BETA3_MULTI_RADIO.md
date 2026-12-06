@@ -118,6 +118,9 @@ The demo builds a dynamic A-B-C topology, performs IPv4 and IPv6 echo
 request/reply exchanges through B, removes B-C, verifies withdrawal, reconnects
 with new link IDs and verifies route restoration.
 
+The retained source preflight and exact current hardware audit are in
+[`BETA3_SOURCE_PREFLIGHT.json`](../provenance/BETA3_SOURCE_PREFLIGHT.json).
+
 ## Still required for beta.3 acceptance
 
 - physical three-radio A-B-C forwarding over authenticated LoRa;
