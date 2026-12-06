@@ -24,8 +24,12 @@ The [Alpha.6 benchmark](benchmarks/2026-12-06-alpha6-fast-turn/README.md)
 retains the timing boundaries, source and firmware identities and finite-sample
 limits. This is not a field-range, sustained-distribution, energy or EIRP claim.
 
-Alpha.5 remains the previous immutable release and retains its original
-3,757.917 B/s [benchmark](benchmarks/2026-11-13-alpha5-file64/README.md).
+[Alpha.5](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.5)
+remains the previous immutable release. Its
+[publication record](provenance/ALPHA5_RELEASE.json) binds the downloaded
+assets and validation, and its
+[benchmark](benchmarks/2026-11-13-alpha5-file64/README.md) retains the
+3,757.917 B/s measurement.
 
 Alpha.4 repairs a saturated train12 recovery stall. A fully occupied logical
 window with no physical DATA outstanding can now use one fresh authenticated
