@@ -34,7 +34,7 @@ def _read_tun(tun, router):
 
 
 def _run_session(args, runtime, config):
-    require(
+    base.require(
         config.node_id.hex() == runtime.authority.local_peer.agent_id,
         "routing_config_node_id_mismatch",
     )
