@@ -12,7 +12,8 @@
       "unit": "relay-b",
       "interface": "usb",
       "device": "/dev/serial/by-id/REPLACE-WITH-A-RADIO",
-      "usb_serial": "REPLACE-WITH-A-SERIAL"
+      "usb_serial": "REPLACE-WITH-A-SERIAL",
+      "mtu": 1500
     },
     {
       "link_id": "b-c",
@@ -25,7 +26,8 @@
       "unit": "relay-b",
       "interface": "usb",
       "device": "/dev/serial/by-id/REPLACE-WITH-C-RADIO",
-      "usb_serial": "REPLACE-WITH-C-SERIAL"
+      "usb_serial": "REPLACE-WITH-C-SERIAL",
+      "mtu": 1280
     }
   ]
 }

@@ -10,14 +10,19 @@ from .routes import RouteTable, RouteType
 
 
 MAGIC = b"MRTA"
-VERSION = 1
+VERSION = 2
+SUPPORTED_VERSIONS = (1, 2)
 HEADER = struct.Struct("!4sBB32sQIH")
-ENTRY = struct.Struct("!BBBB16sI")
+ENTRY_V1 = struct.Struct("!BBBB16sI")
+ENTRY_V2 = struct.Struct("!BBB16sIH")
 MAX_ROUTES = 64
 MAX_HOLD_MS = 24 * 60 * 60 * 1000
 MAX_METRIC = 0xFFFFFFFF
 STREAM_PREFIX = struct.Struct("!I")
-MAX_ADVERTISEMENT_BYTES = HEADER.size + MAX_ROUTES * ENTRY.size
+MAX_ADVERTISEMENT_BYTES = HEADER.size + MAX_ROUTES * max(
+    ENTRY_V1.size,
+    ENTRY_V2.size,
+)
 
 
 def _node_id(value):
@@ -32,6 +37,7 @@ def _node_id(value):
 class AdvertisedRoute:
     prefix: ipaddress.IPv4Network | ipaddress.IPv6Network
     metric: int = 0
+    mtu: int = 1500
 
     def __post_init__(self):
         require(
@@ -45,6 +51,10 @@ class AdvertisedRoute:
             type(self.metric) is int and 0 <= self.metric <= 0xFFFFFFFF,
             "invalid_advertised_metric",
         )
+        require(
+            type(self.mtu) is int and 1280 <= self.mtu <= 1500,
+            "invalid_advertised_mtu",
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +63,7 @@ class RouteAdvertisement:
     sequence: int
     hold_ms: int
     routes: tuple[AdvertisedRoute, ...]
+    version: int = VERSION
 
     def __post_init__(self):
         _node_id(self.origin)
@@ -73,11 +84,20 @@ class RouteAdvertisement:
             len({route.prefix for route in self.routes}) == len(self.routes),
             "duplicate_advertised_route",
         )
+        require(
+            self.version in SUPPORTED_VERSIONS,
+            "invalid_route_advertisement_version",
+        )
+        if self.version == 1:
+            require(
+                all(route.mtu == 1500 for route in self.routes),
+                "route_advertisement_v1_mtu",
+            )
 
     def encode(self):
         body = bytearray(HEADER.pack(
             MAGIC,
-            VERSION,
+            self.version,
             0,
             self.origin,
             self.sequence,
@@ -86,14 +106,24 @@ class RouteAdvertisement:
         ))
         for route in self.routes:
             packed = route.prefix.network_address.packed
-            body.extend(ENTRY.pack(
-                route.prefix.version,
-                route.prefix.prefixlen,
-                0,
-                0,
-                packed,
-                route.metric,
-            ))
+            if self.version == 1:
+                body.extend(ENTRY_V1.pack(
+                    route.prefix.version,
+                    route.prefix.prefixlen,
+                    0,
+                    0,
+                    packed,
+                    route.metric,
+                ))
+            else:
+                body.extend(ENTRY_V2.pack(
+                    route.prefix.version,
+                    route.prefix.prefixlen,
+                    0,
+                    packed,
+                    route.metric,
+                    route.mtu,
+                ))
         return bytes(body)
 
     @classmethod
@@ -104,18 +134,29 @@ class RouteAdvertisement:
         )
         magic, version, flags, origin, sequence, hold_ms, count = HEADER.unpack_from(raw)
         require(
-            magic == MAGIC and version == VERSION and flags == 0
+            magic == MAGIC and version in SUPPORTED_VERSIONS and flags == 0
             and count <= MAX_ROUTES
-            and len(raw) == HEADER.size + count * ENTRY.size,
+            and len(raw) == HEADER.size + count * (
+                ENTRY_V1.size if version == 1 else ENTRY_V2.size
+            ),
             "invalid_route_advertisement",
         )
         routes = []
+        entry = ENTRY_V1 if version == 1 else ENTRY_V2
         for index in range(count):
-            version, prefixlen, flags, reserved, address, metric = ENTRY.unpack_from(
-                raw, HEADER.size + index * ENTRY.size
-            )
-            require(flags == 0 and reserved == 0, "invalid_route_advertisement")
-            width = 4 if version == 4 else 16 if version == 6 else 0
+            if version == 1:
+                address_version, prefixlen, flags, reserved, address, metric = entry.unpack_from(
+                    raw, HEADER.size + index * entry.size
+                )
+                require(flags == 0 and reserved == 0, "invalid_route_advertisement")
+                mtu = 1500
+            else:
+                address_version, prefixlen, flags, address, metric, mtu = entry.unpack_from(
+                    raw, HEADER.size + index * entry.size
+                )
+                require(flags == 0, "invalid_route_advertisement")
+            require(1280 <= mtu <= 1500, "invalid_route_advertisement")
+            width = 4 if address_version == 4 else 16 if address_version == 6 else 0
             require(width and prefixlen <= width * 8
                     and address[width:] == bytes(16 - width),
                     "invalid_route_advertisement")
@@ -123,8 +164,8 @@ class RouteAdvertisement:
                 (ipaddress.ip_address(address[:width]), prefixlen),
                 strict=True,
             )
-            routes.append(AdvertisedRoute(prefix, metric))
-        value = cls(origin, sequence, hold_ms, tuple(routes))
+            routes.append(AdvertisedRoute(prefix, metric, mtu))
+        value = cls(origin, sequence, hold_ms, tuple(routes), version)
         require(value.encode() == raw, "noncanonical_route_advertisement")
         return value
 
@@ -180,6 +221,7 @@ class _Learned:
     next_hop: bytes
     prefix: ipaddress.IPv4Network | ipaddress.IPv6Network
     metric: int
+    mtu: int
     expires_ms: int
 
 
@@ -209,10 +251,11 @@ class RouteLearner:
             and learned.link_id == entry.link_id
             and learned.next_hop == entry.next_hop
             and learned.metric == entry.metric
+            and learned.mtu == entry.mtu
             for learned in self._learned.values()
         )
 
-    def accept(self, advertisement, *, link_id, next_hop):
+    def accept(self, advertisement, *, link_id, next_hop, link_mtu=1500):
         require(type(advertisement) is RouteAdvertisement,
                 "invalid_route_advertisement")
         require(
@@ -220,6 +263,8 @@ class RouteLearner:
             and type(next_hop) is bytes and next_hop == advertisement.origin,
             "route_advertisement_peer_mismatch",
         )
+        require(type(link_mtu) is int and 1280 <= link_mtu <= 1500,
+                "invalid_route_advertisement_link_mtu")
         now = self.clock_ms()
         require(type(now) is int and now >= 0, "invalid_route_learner_clock")
         key = (link_id, next_hop)
@@ -240,16 +285,25 @@ class RouteLearner:
                 entry.link_id == link_id
                 and entry.next_hop == next_hop
                 and entry.metric == route.metric
+                and entry.mtu == min(route.mtu, link_mtu)
                 for entry in existing
             ):
                 continue
-            self.table.add_route(route.prefix, link_id, next_hop, metric=route.metric)
+            installed_mtu = min(route.mtu, link_mtu)
+            self.table.add_route(
+                route.prefix,
+                link_id,
+                next_hop,
+                metric=route.metric,
+                mtu=installed_mtu,
+            )
             self._learned[(key, advertisement.origin, route.prefix)] = _Learned(
                 advertisement.origin,
                 link_id,
                 next_hop,
                 route.prefix,
                 route.metric,
+                installed_mtu,
                 expires,
             )
             installed += 1
@@ -295,6 +349,7 @@ class RouteLearner:
                 "next_hop": learned.next_hop.hex(),
                 "prefix": str(learned.prefix),
                 "metric": learned.metric,
+                "mtu": learned.mtu,
                 "expires_ms": learned.expires_ms,
             }
             for learned in sorted(
@@ -335,7 +390,7 @@ class RouteAdvertiser:
         routes = []
         for entry in self.table.entries():
             if entry.kind is RouteType.LOCAL:
-                routes.append(AdvertisedRoute(entry.prefix, 0))
+                routes.append(AdvertisedRoute(entry.prefix, 0, entry.mtu))
                 continue
             if (
                 entry.link_id == link_id
@@ -348,7 +403,11 @@ class RouteAdvertiser:
                 or entry.metric >= MAX_METRIC
             ):
                 continue
-            routes.append(AdvertisedRoute(entry.prefix, entry.metric + 1))
+            routes.append(AdvertisedRoute(
+                entry.prefix,
+                entry.metric + 1,
+                entry.mtu,
+            ))
         selected = {}
         for route in routes:
             current = selected.get(route.prefix)
@@ -368,11 +427,12 @@ class RouteAdvertiser:
             self._sequence,
             hold_ms,
             values,
+            1 if all(route.mtu == 1500 for route in values) else 2,
         )
 
     def withdrawal(self, *, hold_ms):
         self._sequence += 1
-        return RouteAdvertisement(self.node_id, self._sequence, hold_ms, ())
+        return RouteAdvertisement(self.node_id, self._sequence, hold_ms, (), version=1)
 
     def snapshot(self):
         return {

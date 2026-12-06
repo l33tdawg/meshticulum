@@ -46,6 +46,7 @@ def parser():
     add_route.add_argument("--link", required=True)
     add_route.add_argument("--next-hop", type=_next_hop, required=True)
     add_route.add_argument("--metric", type=int, default=0)
+    add_route.add_argument("--mtu", type=int, default=1500)
     remove_route = route_commands.add_parser("remove")
     remove_route.add_argument("--config", type=Path, required=True)
     remove_route.add_argument("prefix")
@@ -79,6 +80,7 @@ def main():
                 args.link,
                 args.next_hop,
                 metric=args.metric,
+                mtu=args.mtu,
             ),
         )
     elif args.command == "route" and args.route_command == "remove":

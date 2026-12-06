@@ -103,7 +103,8 @@ class MeshRouteRuntime:
             require(
                 advertisement_link.learner is self.learner
                 and advertisement_link.link_id == packet_link.link_id
-                and advertisement_link.peer == packet_link.peer,
+                and advertisement_link.peer == packet_link.peer
+                and advertisement_link.mtu == packet_link.mtu,
                 "mesh_advertisement_link_binding_mismatch",
             )
         require(

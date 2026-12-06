@@ -151,6 +151,7 @@ def _build_links(state, mesh):
         state.data_channel,
         link_id=state.spec.link_id,
         peer=state.remote_peer,
+        mtu=getattr(state.spec, "mtu", 1500),
     )
     if state.route_channel is not None:
         state.advertisement_link = RouteAdvertisementLink(
@@ -158,6 +159,7 @@ def _build_links(state, mesh):
             mesh.learner,
             link_id=state.spec.link_id,
             peer=state.remote_peer,
+            mtu=getattr(state.spec, "mtu", 1500),
         )
     mesh.add_peer(state.packet_link, state.advertisement_link)
     if state.pending_data:
@@ -291,6 +293,7 @@ def _snapshot(state, mesh):
         "host_boot_id": state.runtime.plan["host_boot_id"],
         "firmware_identity": state.runtime.version,
         "interface": state.spec.interface,
+        "link_mtu": getattr(state.spec, "mtu", 1500),
         "device_identity_sha256": (
             None
             if state.spec.usb_serial is None
@@ -351,7 +354,7 @@ def _run(args, config, manifest, states):
             max_packet_bytes=args.mtu + 58,
         )
         learned_routes = (
-            LinuxLearnedRouteManager(args.tun_name)
+            LinuxLearnedRouteManager(args.tun_name, interface_mtu=args.mtu)
             if args.install_learned_routes
             else None
         )
@@ -360,7 +363,10 @@ def _run(args, config, manifest, states):
         def routes_changed(learned):
             if learned_routes is None:
                 return None
-            change = learned_routes.sync([row["prefix"] for row in learned])
+            change = learned_routes.sync([
+                {"prefix": row["prefix"], "mtu": row["mtu"]}
+                for row in learned
+            ])
             if change["added"] or change["removed"]:
                 route_changes.append(change)
             return change
@@ -419,6 +425,7 @@ def _run(args, config, manifest, states):
                     "disposition": result.disposition.value,
                     "route": result.route,
                     "link_id": result.link_id,
+                    "mtu": result.mtu,
                 })
             _step_all(states)
             for state in states:

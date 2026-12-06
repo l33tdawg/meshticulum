@@ -72,7 +72,7 @@ def pair():
     return left, right
 
 
-def connect(left, right, left_id, right_id):
+def connect(left, right, left_id, right_id, *, left_mtu=1500, right_mtu=1500):
     data_left, data_right = pair()
     route_left, route_right = pair()
     packet_left = FabricPacketLink(
@@ -80,24 +80,28 @@ def connect(left, right, left_id, right_id):
         data_left,
         link_id=left_id,
         peer=right.router.node_id,
+        mtu=left_mtu,
     )
     packet_right = FabricPacketLink(
         right.router,
         data_right,
         link_id=right_id,
         peer=left.router.node_id,
+        mtu=right_mtu,
     )
     advertisement_left = RouteAdvertisementLink(
         route_left,
         left.runtime.learner,
         link_id=left_id,
         peer=right.router.node_id,
+        mtu=left_mtu,
     )
     advertisement_right = RouteAdvertisementLink(
         route_right,
         right.runtime.learner,
         link_id=right_id,
         peer=left.router.node_id,
+        mtu=right_mtu,
     )
     left.runtime.add_peer(packet_left, advertisement_left)
     right.runtime.add_peer(packet_right, advertisement_right)
@@ -133,6 +137,7 @@ def family_result(now, a, b, c, source, destination, identifier, packet_id):
     return {
         "route_prefix": str(before.prefix),
         "next_hop": before.next_hop.hex(),
+        "path_mtu": before.mtu,
         "request_hop_limit_at_c": request_hop_limit,
         "reply": not reply.request,
         "reply_hop_limit_at_a": ip_packet_info(a.received[0].ip_packet).hop_limit,
@@ -154,7 +159,7 @@ def main():
     b = Node(NODE_B, ("fd00::b", "10.44.0.2"), now, ignore)
     c = Node(NODE_C, ("fd00::c", "10.44.0.3"), now, reply)
     connect(a, b, "a-b", "b-a")
-    connect(b, c, "b-c", "c-b")
+    connect(b, c, "b-c", "c-b", left_mtu=1280, right_mtu=1280)
     nodes = (a, b, c)
     converge(now, nodes, 6)
 
@@ -184,7 +189,7 @@ def main():
     converge(now, nodes, 2)
     withdrawn = a.router.routes.resolve("fd00::c") is None
 
-    connect(b, c, "b-c-2", "c-b-2")
+    connect(b, c, "b-c-2", "c-b-2", left_mtu=1280, right_mtu=1280)
     converge(now, nodes, 6)
     restored = (
         b.router.routes.resolve("fd00::c").link_id == "b-c-2"

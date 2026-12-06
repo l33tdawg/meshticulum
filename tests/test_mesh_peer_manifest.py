@@ -66,6 +66,17 @@ def test_peer_manifest_refuses_digest_mismatch():
         PeerManifest.from_bytes(encoded(document()), expected_sha256="0" * 64)
 
 
+def test_peer_manifest_validates_per_link_mtu():
+    value = document()
+    value["peers"][1]["mtu"] = 1279
+    raw = encoded(value)
+    with pytest.raises(TransportError, match="invalid_mesh_peer_mtu"):
+        PeerManifest.from_bytes(
+            raw,
+            expected_sha256=hashlib.sha256(raw).hexdigest(),
+        )
+
+
 def test_peer_manifest_loader_requires_private_owned_file(tmp_path):
     raw = encoded(document())
     digest = hashlib.sha256(raw).hexdigest()

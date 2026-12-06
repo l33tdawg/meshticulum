@@ -9,6 +9,9 @@
 - `examples/ip_radio_multi_service.py` runs a multi-radio TUN relay;
 - link removal withdraws routes learned through that link and republishes
   surviving routes to other peers;
+- MRTA v2 carries path MTU across relay hops, with v1 read compatibility;
+- Linux learned and static routes retain the selected MTU, and oversized
+  packets fail closed at the router boundary;
 - the source A-B-C demo performs IPv4 and IPv6 forwarding, withdrawal and
   reconnect recovery;
 - `tools/verify_mesh_radio_acceptance.py` correlates A, relay and C records.

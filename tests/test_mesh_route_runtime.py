@@ -228,6 +228,8 @@ def test_mesh_runtime_loopback_runs_ipv4_ipv6_and_recovery():
     assert value["path"] == ["a", "b", "c"]
     assert value["ipv4"]["route_prefix"] == "10.44.0.3/32"
     assert value["ipv6"]["route_prefix"] == "fd00::c/128"
+    assert value["ipv4"]["path_mtu"] == 1280
+    assert value["ipv6"]["path_mtu"] == 1280
     assert value["ipv4"]["request_hop_limit_at_c"] == 63
     assert value["ipv6"]["request_hop_limit_at_c"] == 63
     assert value["withdrawn"] is True

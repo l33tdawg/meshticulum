@@ -24,7 +24,7 @@
     "address_config": "Each node has one or more exact IPv4/IPv6 host addresses stored in meshticulum.routing-config.v1.",
     "diagnostics": "meshticulum-ping builds canonical ICMPv4/ICMPv6 echo traffic and reports an in-process topology link trace; it does not substitute for TUN or radio acceptance.",
     "tun_bridge": "LinuxTun creates one non-persistent Linux TUN with an explicit 1280-1500 byte MTU; FabricPacketLink carries length-prefixed MRT1 frames over one admitted fabric channel.",
-    "route_advertisement": "MRTA advertisements carry monotonic origin sequences, bounded holds and at most 64 IPv4/IPv6 prefixes. The live TUN service carries them on a separate fabric channel. RouteLearner installs only advertisements received from the exact authenticated direct neighbor, applies split horizon when republishing, and never replaces an operator-pinned route.",
+    "route_advertisement": "MRTA v2 advertisements carry monotonic origin sequences, bounded holds, path MTUs and at most 64 IPv4/IPv6 prefixes. The live TUN service carries them on a separate fabric channel. RouteLearner installs only advertisements received from the exact authenticated direct neighbor, clamps each path MTU to the traversed link, applies split horizon when republishing, and never replaces an operator-pinned route. MRTA v1 remains readable with a 1500-byte default path MTU.",
     "multi_radio_relay": "MeshRouteRuntime drives one packet router and one route learner across multiple independent admitted radio links, withdraws learned routes on link removal and republishes surviving routes to remaining neighbours.",
     "same_link_loop": "Refused before transmit.",
     "duplicates": "Bounded, expiring cache keyed by origin node and packet ID.",

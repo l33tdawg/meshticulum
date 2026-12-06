@@ -66,6 +66,7 @@ class PeerSpec:
     usb_serial: str | None = None
     hat_spi_hz: int | None = None
     event_complete_inventory: bool = False
+    mtu: int = 1500
 
     def __post_init__(self):
         _link_id(self.link_id)
@@ -81,6 +82,8 @@ class PeerSpec:
             type(self.event_complete_inventory) is bool,
             "invalid_mesh_peer_event_inventory",
         )
+        require(type(self.mtu) is int and 1280 <= self.mtu <= 1500,
+                "invalid_mesh_peer_mtu")
         if self.interface == "usb":
             require(
                 isinstance(self.device, Path)
@@ -118,6 +121,7 @@ class PeerSpec:
             "usb_serial",
             "hat_spi_hz",
             "event_complete_inventory",
+            "mtu",
         }
         required = {
             "link_id",
@@ -166,6 +170,7 @@ class PeerSpec:
                 "event_complete_inventory",
                 False,
             ),
+            mtu=value.get("mtu", 1500),
         )
 
     def snapshot(self):
@@ -183,6 +188,7 @@ class PeerSpec:
             "usb_serial": self.usb_serial,
             "hat_spi_hz": self.hat_spi_hz,
             "event_complete_inventory": self.event_complete_inventory,
+            "mtu": self.mtu,
         }
 
 

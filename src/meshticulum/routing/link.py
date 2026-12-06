@@ -10,7 +10,7 @@ from .stream import PacketStream
 class FabricPacketLink:
     """Bridge one direct peer's fabric channel to a PacketRouter."""
 
-    def __init__(self, router, channel, *, link_id, peer):
+    def __init__(self, router, channel, *, link_id, peer, mtu=1500):
         require(type(router) is PacketRouter, "invalid_packet_link_router")
         require(
             callable(getattr(channel, "send", None))
@@ -21,14 +21,16 @@ class FabricPacketLink:
         require(type(link_id) is str and link_id.isascii(), "invalid_packet_link")
         require(type(peer) is bytes and len(peer) == 32 and peer != bytes(32),
                 "invalid_packet_link_peer")
+        require(type(mtu) is int and 1280 <= mtu <= 1500, "invalid_packet_link_mtu")
         self.router = router
         self.channel = channel
         self.link_id = link_id
         self.peer = peer
+        self.mtu = mtu
         self.stream = PacketStream(max_packet_bytes=router.max_packet_bytes)
         self.sent_packets = 0
         self.received_packets = 0
-        router.add_link(RoutingLink(link_id, peer, self._send))
+        router.add_link(RoutingLink(link_id, peer, self._send, mtu))
 
     def _send(self, raw):
         self.channel.send(self.stream.encode(raw))
@@ -55,7 +57,7 @@ class FabricPacketLink:
 class RouteAdvertisementLink:
     """Carry length-prefixed MRTA records over one ordered fabric channel."""
 
-    def __init__(self, channel, learner, *, link_id, peer):
+    def __init__(self, channel, learner, *, link_id, peer, mtu=1500):
         require(
             callable(getattr(channel, "send", None))
             and callable(getattr(channel, "recv", None))
@@ -68,10 +70,12 @@ class RouteAdvertisementLink:
             type(peer) is bytes and len(peer) == 32 and peer != bytes(32),
             "invalid_advertisement_link_peer",
         )
+        require(type(mtu) is int and 1280 <= mtu <= 1500, "invalid_advertisement_link_mtu")
         self.channel = channel
         self.learner = learner
         self.link_id = link_id
         self.peer = peer
+        self.mtu = mtu
         self.stream = RouteAdvertisementStream()
         self.sent_advertisements = 0
         self.received_advertisements = 0
@@ -92,6 +96,7 @@ class RouteAdvertisementLink:
                 advertisement,
                 link_id=self.link_id,
                 next_hop=self.peer,
+                link_mtu=self.mtu,
             )
             self.installed_routes += installed
             self.received_advertisements += 1
@@ -113,6 +118,7 @@ class RouteAdvertisementLink:
         return {
             "link_id": self.link_id,
             "peer": self.peer.hex(),
+            "mtu": self.mtu,
             "sent_advertisements": self.sent_advertisements,
             "received_advertisements": self.received_advertisements,
             "installed_routes": self.installed_routes,

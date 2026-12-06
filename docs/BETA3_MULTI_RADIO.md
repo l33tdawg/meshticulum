@@ -25,6 +25,8 @@ the management host.
 - one packet router and one dynamic FIB for the node;
 - split-horizon MRTA advertisements independently for each peer;
 - learned-prefix expiry and withdrawal;
+- MRTA v2 path-MTU propagation, clamped to the minimum MTU of every traversed
+  link;
 - Linux kernel route synchronization for the selected learned prefixes;
 - link removal when a fabric channel closes, including withdrawal of routes
   learned through that link.
@@ -39,6 +41,12 @@ Start from
 [`examples/beta3/peers-relay-b.example.json`](../examples/beta3/peers-relay-b.example.json).
 Replace every path, digest, device and serial. The two peers must use distinct
 physical radio identities.
+
+Each peer may declare `mtu` from 1280 through 1500. The default is 1500.
+Advertised leaf routes are clamped at each relay hop, and the selected path
+MTU is installed with the Linux route so local PMTU behavior sees the narrower
+link before sending. The example deliberately uses a 1500-byte A-B link and a
+1280-byte B-C link.
 
 The manifest digest is an explicit input:
 
@@ -116,7 +124,8 @@ PYTHONPATH=src:examples python examples/mesh_runtime_loopback.py
 
 The demo builds a dynamic A-B-C topology, performs IPv4 and IPv6 echo
 request/reply exchanges through B, removes B-C, verifies withdrawal, reconnects
-with new link IDs and verifies route restoration.
+with new link IDs, verifies route restoration and reports a 1280-byte path MTU
+for both families.
 
 The retained source preflight and exact current hardware audit are in
 [`BETA3_SOURCE_PREFLIGHT.json`](../provenance/BETA3_SOURCE_PREFLIGHT.json).
@@ -128,7 +137,7 @@ The retained source preflight and exact current hardware audit are in
 - TCP, messaging and HTTP through the complete route;
 - physical link loss, route withdrawal, restart and recovery;
 - sustained packet-loss behavior;
-- fragmentation/reassembly and Path MTU behavior for mixed-MTU paths;
+- physical fragmentation/reassembly and ICMP PMTU behavior for mixed-MTU paths;
 - exact endpoint firmware, attempt debt and teardown records;
 - reproducible release artifacts and an acceptance receipt.
 

@@ -10,6 +10,7 @@ import tempfile
 
 from meshticulum.transport.errors import require
 
+from .packet import MAX_IP_PACKET_BYTES
 from .routes import RouteTable, RoutingEntry, RouteType
 
 
@@ -44,9 +45,10 @@ def _host_address(value):
 
 
 def _entry(value):
+    fields = {"prefix", "kind", "link_id", "next_hop", "metric"}
     require(
         type(value) is dict
-        and set(value) == {"prefix", "kind", "link_id", "next_hop", "metric"},
+        and set(value) in (fields, fields | {"mtu"}),
         "invalid_routed_mesh_route",
     )
     require(value["kind"] == RouteType.LINK.value, "invalid_routed_mesh_route")
@@ -69,6 +71,7 @@ def _entry(value):
         value["link_id"],
         next_hop,
         value["metric"],
+        value.get("mtu", MAX_IP_PACKET_BYTES),
     )
 
 
@@ -105,7 +108,7 @@ class OverlayConfig:
             table.add_local(address)
         for route in self.routes:
             table.add_route(route.prefix, route.link_id, route.next_hop,
-                            metric=route.metric)
+                            metric=route.metric, mtu=route.mtu)
         return table
 
     def add_address(self, address):
@@ -124,9 +127,17 @@ class OverlayConfig:
             addresses=tuple(item for item in self.addresses if item != value),
         )
 
-    def add_route(self, prefix, link_id, next_hop, *, metric=0):
+    def add_route(
+        self,
+        prefix,
+        link_id,
+        next_hop,
+        *,
+        metric=0,
+        mtu=MAX_IP_PACKET_BYTES,
+    ):
         network = ipaddress.ip_network(prefix, strict=False)
-        route = RoutingEntry(network, RouteType.LINK, link_id, next_hop, metric)
+        route = RoutingEntry(network, RouteType.LINK, link_id, next_hop, metric, mtu)
         require(route not in self.routes, "duplicate_route")
         return replace(self, routes=tuple(sorted(
             (*self.routes, route),
@@ -191,6 +202,7 @@ def _route_sort_key(route):
         int(route.prefix.network_address),
         route.prefix.prefixlen,
         route.metric,
+        route.mtu,
         route.link_id or "",
         "" if route.next_hop is None else route.next_hop.hex(),
     )
