@@ -1,6 +1,10 @@
 """Bounded route advertisement, learning, replacement and expiry controls."""
 
 import ipaddress
+import json
+from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -16,6 +20,7 @@ from meshticulum.transport import TransportError
 NODE_A = b"a" * 32
 NODE_B = b"b" * 32
 NODE_C = b"c" * 32
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def advertisement(sequence=1, *, routes=None, hold_ms=30000):
@@ -80,3 +85,19 @@ def test_route_learner_expires_without_removing_a_replacement():
     now[0] = 2000
     assert learner.expire() == 1
     assert table.resolve("fd00:c::1").link_id == "b-a"
+
+
+def test_route_advertisement_loopback_propagates_and_withdraws():
+    result = subprocess.run(
+        [sys.executable, "examples/route_advertisement_loopback.py"],
+        cwd=ROOT,
+        env={"PYTHONPATH": str(ROOT / "src")},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+    value = json.loads(result.stdout)
+    assert value["ping_reply_bytes"] == 14
+    assert value["withdrawn"] is True
+    assert value["learned_before_withdrawal"][0]["prefix"] == "fd00::c/128"

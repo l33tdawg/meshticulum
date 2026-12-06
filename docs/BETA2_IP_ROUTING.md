@@ -152,6 +152,16 @@ authenticated neighbor without editing the static config. The periodic
 advertisement daemon, route convergence policy and physical withdrawal test
 remain beta.2 work.
 
+Exercise advertisement propagation and withdrawal without hardware:
+
+```sh
+PYTHONPATH=src:examples python examples/route_advertisement_loopback.py
+```
+
+The demo builds mutually reachable A–B–C routes from advertisements, completes
+an end-to-end ICMP exchange, withdraws C from B, then verifies A no longer has a
+route.
+
 ## Initial limits
 
 - one complete IP packet per routed envelope;
