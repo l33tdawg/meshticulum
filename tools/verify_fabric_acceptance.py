@@ -107,9 +107,14 @@ def load(path):
         "fabric_channel_not_closed",
     )
     fabric = value["fabric"]
+    expected_fabric_role = {
+        "initiator": "client",
+        "responder": "server",
+    }.get(value["role"])
     require(
         type(fabric) is dict
-        and fabric.get("role") == value["role"]
+        and expected_fabric_role is not None
+        and fabric.get("role") == expected_fabric_role
         and type(fabric.get("channels")) is list
         and any(
             row.get("channel_id") == value["channel_id"]

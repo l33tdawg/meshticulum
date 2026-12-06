@@ -69,7 +69,7 @@ def records():
         device_identity_sha256="6" * 64,
         response_output="/private/response.json",
     )
-    client["fabric"] = dict(common["fabric"], role="initiator")
+    client["fabric"] = dict(common["fabric"], role="client")
     server = dict(
         common,
         role="responder",
@@ -81,7 +81,7 @@ def records():
         device_identity_sha256="8" * 64,
         request_output="/private/request.json",
     )
-    server["fabric"] = dict(common["fabric"], role="responder")
+    server["fabric"] = dict(common["fabric"], role="server")
     return client, server
 
 
@@ -124,6 +124,19 @@ def test_fabric_acceptance_requires_cleanup(tmp_path):
     path = tmp_path / "client.json"
     path.write_text(json.dumps(client))
     with pytest.raises(SystemExit, match="cleanup_not_confirmed"):
+        load(path)
+
+
+@pytest.mark.parametrize(
+    "role",
+    ["initiator", "server", None],
+)
+def test_fabric_acceptance_requires_the_endpoint_snapshot_role(tmp_path, role):
+    client, _ = records()
+    client["fabric"]["role"] = role
+    path = tmp_path / "client.json"
+    path.write_text(json.dumps(client))
+    with pytest.raises(SystemExit, match="fabric_snapshot_mismatch"):
         load(path)
 
 
