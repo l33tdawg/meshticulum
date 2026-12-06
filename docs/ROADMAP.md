@@ -17,8 +17,26 @@ Before a beta tag:
    exact beta source.
 4. Add an installable provisioning/runbook path that does not expose keys or
    private deployment state.
-5. Decide whether the first beta keeps sequential request/reply or adds
-   concurrent stream/socket semantics before publication.
+5. Validate the MFP1 connection fabric, multiplexed channels, half-close and
+   reset on the physical release path.
+
+## Beta.2 IP routing candidate
+
+Beta.2 builds on the beta.1 direct link rather than replacing it:
+
+- validate complete IPv4 and IPv6 packets;
+- route by longest IPv4/IPv6 prefix;
+- decrement IP TTL or Hop Limit at every forward;
+- deduplicate packets with a bounded expiring cache;
+- reject same-link forwarding loops and exhausted hop limits;
+- attach ordinary Linux applications through a future TUN adapter;
+- prove three-node A-B-C connectivity with TCP, messaging and HTTP-style
+  traffic;
+- add route withdrawal/recovery, MTU, loss, restart and physical multi-hop
+  acceptance before release.
+
+The initial source routing primitives and multi-hop tests are on the separate
+`codex/beta2-ip-routing` branch. See [Beta.2 IP routing](BETA2_IP_ROUTING.md).
 
 Alpha.6 has two independent verified 65,536-byte LoRa results at
 **4,003.905** and **4,059.722 useful B/s** including sender process startup.

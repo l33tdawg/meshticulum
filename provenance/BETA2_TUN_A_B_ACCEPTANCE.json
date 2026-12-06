@@ -1,0 +1,94 @@
+{
+  "schema": "meshticulum.beta2.direct-tun-acceptance.v1",
+  "status": "direct_two_node_passed_multihop_open",
+  "recorded_at": "2026-12-06T13:35:00Z",
+  "package_version": "1.0.0b1",
+  "runtime_source_commit": "9c433d0e25a06d4777f568169c142a3cf68b0853",
+  "wheel_sha256": "8445eaec178d15de4f388b8d722502de08a741e8fd2f574ff200973e91a6ba56",
+  "profile": {
+    "radio_modem": "lora",
+    "frequency_hz": 921375000,
+    "bandwidth_hz": 500000,
+    "spreading_factor": 7,
+    "coding_rate": 5,
+    "chip_power_dbm": 0,
+    "preamble": 8,
+    "sync_word": 66
+  },
+  "units": {
+    "beta-node-a": {
+      "firmware": "mtb1-86f7307b7c",
+      "overlay_ipv4": "10.44.0.1/32",
+      "overlay_ipv6": "fd44::a/128"
+    },
+    "beta-node-b": {
+      "firmware": "mtb1-ec9c9d2178",
+      "overlay_ipv4": "10.44.0.2/32",
+      "overlay_ipv6": "fd44::b/128"
+    }
+  },
+  "kernel_ping": {
+    "ipv4": {
+      "transmitted": 5,
+      "received": 5,
+      "loss_percent": 0,
+      "average_rtt_ms": 1559.412,
+      "output_sha256": "e1d64a599c0f4f5b63de4b08fd061c99096af4c2fbdd0626619bc1af53aed957"
+    },
+    "ipv6": {
+      "transmitted": 5,
+      "received": 5,
+      "loss_percent": 0,
+      "average_rtt_ms": 1613.631,
+      "output_sha256": "04ea36d4ad533ddb9de829193a83208b06447b052c640f85e2e7ef8d7e21c489"
+    }
+  },
+  "http": {
+    "address_family": 6,
+    "status": 200,
+    "bytes": 13,
+    "body": "mesh-http-ok",
+    "time_seconds": 4.160761,
+    "peer_requests_observed": 2,
+    "result_sha256": "3735d3e7d80efc00d416f3cb70de72e08cb925aa3a5286e645e823c1a2fabf98",
+    "body_sha256": "e3018ea0f7766a7fd1f7b48eaeb82cde948c579578a80ed4607b761ce50e9257"
+  },
+  "fabric": {
+    "session_id": "768b0415bbaf7d9c3f70646be44c4221",
+    "grant_digest": "3f6325912473448c427785c9924060793aad7e7d87c008c4f498c5ef65082a60",
+    "initiator_record_sha256": "3dc7cae5bded0bb33d3895a2b138120de086a3319d17a2303bab850d835b1621",
+    "responder_record_sha256": "c90228467b235bcd7209a7ad084e0611f9de7853998c067fc06c0675922b7add",
+    "acceptance_sha256": "18a087c6eafd59420ef6b77509a4e284d1e0c6c10374df71eacab6cf30cfabc2",
+    "initiator_packets_sent": 18,
+    "initiator_packets_received": 17,
+    "responder_packets_sent": 17,
+    "responder_packets_received": 18,
+    "channel_closed": true,
+    "transport_complete": true,
+    "worker_fences": 0,
+    "recovered_unknown": 0,
+    "cleanup_completed": true
+  },
+  "teardown": {
+    "tun_interfaces_removed": true,
+    "radios_armed": false,
+    "radios_transmitting": false,
+    "radios_fenced": false
+  },
+  "retained_failures": [
+    "Pre-interface example helper error",
+    "TUN/routed-envelope limit mismatch",
+    "Empty fabric receive attempted after channel drain",
+    "Symmetric timed shutdown race",
+    "Startup announcement timing misses",
+    "IPv4 HTTP attempt started after the successful mesh window had closed"
+  ],
+  "not_claimed": [
+    "three-node A-B-C forwarding over radio",
+    "integrated periodic route advertisement daemon",
+    "fragmentation and PMTU",
+    "sustained packet loss and restart recovery",
+    "production service supervision",
+    "HAT physical qualification"
+  ]
+}

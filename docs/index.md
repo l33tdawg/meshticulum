@@ -1,6 +1,6 @@
 # Meshticulum documentation
 
-Meshticulum brings bounded radio transfers, authenticated service boundaries and verified resources into a system intended to span LoRa and IP. The source tree now contains an unreleased **beta.1 application transport** with MTP1 request/reply messages, sequential radio sessions and the MFP1 connection fabric for named, multiplexed service channels. The latest published artifact is [alpha.6 r2](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2), including the authenticated fast-turn implementation and two independent 64 KiB results at **4,003.905** and **4,059.722 useful B/s**. Start with the [beta.1 transport guide](BETA1_TRANSPORT.md) or [connection fabric](FABRIC.md), or the [SDK installation guide](SDK_GUIDE.md#install-the-alpha-or-checkout) for the published alpha.
+Meshticulum brings bounded radio transfers, authenticated service boundaries and verified resources into a system intended to span LoRa and IP. The source tree now carries the **beta.2 routed-mesh candidate**, adding IPv4/IPv6 TUN routing and dynamic route controls above the published beta.1 MTP1/MFP1 fabric. The latest published transport artifact is [beta.1](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-beta.1); the latest published performance release remains [alpha.6 r2](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2). Start with the [beta.2 IP routing guide](BETA2_IP_ROUTING.md), [beta.1 transport guide](BETA1_TRANSPORT.md) or [connection fabric](FABRIC.md).
 
 ## Understand the project
 
@@ -11,6 +11,7 @@ Meshticulum brings bounded radio transfers, authenticated service boundaries and
 | [Shipping plan](SHIPPING.md) | The January critical path, release blockers and beta.1 freeze policy |
 | [Beta.1 release notes](BETA1_RELEASE_NOTES.md) | Public-scope summary and installation entry point for the candidate |
 | [Beta.1 publication handoff](BETA1_PUBLICATION.md) | Exact evidence, tag, draft-release and approval sequence |
+| [Beta.2 release notes](BETA2_RELEASE_NOTES.md) | Routed IPv4/IPv6 scope, physical A/B evidence and explicit multi-hop limits |
 | [Repository history](REPOSITORY_HISTORY.md) | Preserved extraction history and the current Meshticulum/Lantern boundary |
 | [Attribution and project family](PROJECT_FAMILY.md) | SAGE Foundation stewardship, the main SAGE repository and the separate Lantern product repository |
 | [Why Meshticulum](WHY.md) | The gap we are trying to close and the priorities drawn from embedded radio meshes and secure networking |
@@ -35,6 +36,7 @@ Start with [installation and the standalone test command](../README.md#install-a
 | [Beta.1 two-node deployment](BETA1_DEPLOYMENT.md) | Provision two endpoints and run an authenticated MFP1 service connection |
 | [Beta.1 application transport](BETA1_TRANSPORT.md) | Exchange bounded request/reply messages over an admitted radio session |
 | [Connection fabric](FABRIC.md) | Build named, multiplexed messaging, RPC and HTTP-style services over a session |
+| [Beta.2 IP routing](BETA2_IP_ROUTING.md) | Route bounded IPv4/IPv6 packets across authenticated point-to-point links |
 | [Transport provisioning](TRANSPORT_PROVISIONING.md) | Create paired grants, protect the shared secret and revoke a session |
 | [Fabric hardware acceptance](TRANSPORT_ACCEPTANCE.md) | Verify two endpoint records as one physical named-service connection |
 | [Contributing](../CONTRIBUTING.md) | Choose a tester, documentation or offline source contribution and run the review checks |
