@@ -116,9 +116,10 @@ MFP1 is an application fabric, not transparent IP routing.
 
 Beta.2 work is tracked separately in the
 [IP routing design](docs/BETA2_IP_ROUTING.md). It adds longest-prefix IPv4/IPv6
-packet routing, IP hop-limit handling, duplicate suppression and a planned TUN
+packet routing, IP hop-limit handling, duplicate suppression, node address and
+static-route configuration, canonical ICMP ping diagnostics and a planned TUN
 boundary above the beta.1 links. Run `python examples/ip_routing_loopback.py`
-from that source tree to exercise the three-node forwarding core.
+or the `meshticulum-ping` topology command from that source tree.
 
 ## SAGE project family
 
@@ -248,7 +249,7 @@ Earlier LoRa results remain separate: a 30-sample bench recorded about **1.2 kB/
 | --- | --- | --- |
 | Reliable transport | MT05 flow composed with session authentication, bounded credit and queues, ACK/retry behavior, durable replay and attempt journals | Current hardware timing, completed radio transfers and settled worker debt |
 | Connection fabric | Named services, interleaved ordered channels, bounded receive windows, FIN and RESET over one authenticated session | Physical multi-channel and messaging/HTTP acceptance on the exact release |
-| IP routing core (beta.2 development) | Strict IPv4/IPv6 packets, longest-prefix routes, peer-bound next hops, hop-limit forwarding, duplicate and loop refusal, A–B–C source tests | TUN lifecycle, route control plane, MTU/recovery and physical multi-hop acceptance |
+| IP routing core (beta.2 development) | Strict IPv4/IPv6 packets, longest-prefix routes, peer-bound next hops, hop-limit forwarding, duplicate and loop refusal, node address/static-route config, ICMP ping topology diagnostics and A–B–C source tests | TUN lifecycle, dynamic route advertisements, MTU/recovery and physical multi-hop acceptance |
 | Radio adapters | Reusable exclusive serial-radio and Linux SX1262 workers; finite public service composition | Coordinated Lantern device runs with bounded disarm and rollback |
 | MCU DATA queue | Opt-in bounded ciphertext queue; one same-firmware LoRa pair improved startup-inclusive goodput by 16.48%, with every physical result settled | Repeated and reversed-order comparisons, loss/disconnect recovery, wider hardware and energy measurements |
 | Public resources | Three Alpha 4 SF5 files reached 3,149–3,192 B/s with independent whole-file verification; two earlier 100 kB files reached 1.95–2.03 kB/s and 250 kB, 500 kB and 1 MB files reached 2.111–2.230 kB/s | Sustained larger-file distribution, recovery, mixed-path coverage, field range and wider qualification |
@@ -305,7 +306,7 @@ A Lantern device service run needs Lantern's separately provisioned finite grant
 | `src/meshticulum/flow` | Accepted bounded reliable-flow and finite-port candidate |
 | `src/meshticulum/transport` | MTP1 messages, request/reply clients and sequential radio sessions |
 | `src/meshticulum/fabric` | MFP1 named services, multiplexed connections, flow control, half-close and reset |
-| `src/meshticulum/routing` | Beta.2 IPv4/IPv6 packet validation, longest-prefix routes, forwarding and TUN-like descriptor adapter |
+| `src/meshticulum/routing` | Beta.2 IPv4/IPv6 packet validation, longest-prefix routes, forwarding, address/route config, ICMP ping diagnostics and TUN-like descriptor adapter |
 | `src/meshticulum/bench` | Authenticated frames, journals, reusable workers and public service composition |
 | `src/meshticulum/ip` | Authenticated TCP prototype, bounded stream budgets and replay state |
 | `src/meshticulum/resources` | Signed public packs, block exchange, verified cache and path policy |

@@ -26,6 +26,8 @@ Repository = "https://github.com/l33tdawg/meshticulum"
 [project.scripts]
 meshticulum-seed = "meshticulum.resources.lamplighter:main"
 meshticulum-transport-provision = "meshticulum.transport.provision:main"
+meshticulum-ip = "meshticulum.routing.cli:main"
+meshticulum-ping = "meshticulum.routing.ping:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -45,6 +45,35 @@ PYTHONPATH=src:examples python examples/ip_routing_loopback.py
 It sends one IPv6 packet from A through B to C and checks the delivered payload
 and decremented hop limit without opening a radio, TUN or kernel socket.
 
+Create and inspect a node's overlay addresses and static routes:
+
+```sh
+meshticulum-ip init --config node-a.json --node-id "$NODE_A_ID"
+meshticulum-ip address add --config node-a.json fd00::a
+meshticulum-ip address add --config node-a.json 10.42.0.1
+meshticulum-ip route add --config node-a.json fd00::c/128 \
+  --link a-b --next-hop "$NODE_B_ID"
+meshticulum-ip show --config node-a.json
+```
+
+The config uses exact host addresses (`/32` or `/128` for the overlay node).
+Connected-prefix and broadcast semantics belong to the future TUN integration;
+the mesh address identifies the node, not an entire LAN behind it.
+
+Run a bounded ICMP echo through the checked A–B–C local topology:
+
+```sh
+meshticulum-ping \
+  --topology examples/beta2/topology-loopback.json \
+  --source fd00::a --destination fd00::c \
+  --payload "hello mesh" --json
+```
+
+The output includes the request/reply link trace and an in-process RTT. It
+demonstrates ordinary IPv4 or IPv6 ICMP echo semantics through the MRT1 router.
+It opens no socket, TUN or radio and is not physical RTT or reachability
+evidence.
+
 The initial source implementation includes:
 
 - strict IPv4 and IPv6 packet validation;
@@ -58,6 +87,9 @@ The initial source implementation includes:
 - deterministic route and counter snapshots.
 - a caller-owned TUN-like descriptor adapter for complete IP packet reads and
   writes.
+- validated node address/static-route config and the `meshticulum-ip` CLI;
+- canonical ICMPv4 and ICMPv6 echo request/reply helpers;
+- bounded ping tracking and an A–B–C `meshticulum-ping` topology diagnostic.
 
 The first implementation does not create or configure the Linux TUN interface.
 The host application must create it, configure addresses/routes and hand over a
@@ -105,6 +137,11 @@ proof of the original sender.
 - exact endpoint firmware and link records;
 - clean TUN, worker, journal and grant teardown;
 - physical multi-hop tests with retained failures and attempt debt.
+
+The current ping command validates the routing and ICMP implementation over an
+in-process topology. A later link adapter must pump the same `RoutedPacket`
+bytes through the admitted beta.1 radio sessions and attach TUN packets before
+the command can be presented as physical mesh acceptance.
 
 ## Relationship to beta.1
 
