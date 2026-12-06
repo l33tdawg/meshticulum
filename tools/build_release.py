@@ -66,7 +66,7 @@ def clean_export(destination):
     git("archive", "--format=tar", "--output", archive, "HEAD", capture=False)
     destination.mkdir()
     with tarfile.open(archive) as source:
-        source.extractall(destination)
+        source.extractall(destination, filter="data")
     archive.unlink()
 
 
@@ -147,7 +147,7 @@ def main():
         sdist_source = Path(temporary) / "sdist-source"
         sdist_source.mkdir()
         with tarfile.open(normalized) as source:
-            source.extractall(sdist_source)
+            source.extractall(sdist_source, filter="data")
         projects = list(sdist_source.iterdir())
         require(len(projects) == 1 and (projects[0] / "pyproject.toml").is_file(),
                 "unexpected_normalized_sdist_layout")
