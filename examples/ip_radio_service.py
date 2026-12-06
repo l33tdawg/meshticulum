@@ -54,7 +54,7 @@ def _run_session(args, runtime, config):
         "routing_config_requires_one_direct_link_to_fabric_peer",
     )
     link_id = direct_links[0]
-    tun = LinuxTun(args.tun_name, max_packet_bytes=args.max_packet_bytes)
+    tun = LinuxTun(args.tun_name)
     if args.configure_tun:
         configure_linux_tun(args.tun_name, config)
     delivered = []
