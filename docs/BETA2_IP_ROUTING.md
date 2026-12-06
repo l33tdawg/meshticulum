@@ -138,8 +138,11 @@ initiator can omit a static route to the responder and learn it from the
 neighbour advertisement; an explicit operator-pinned route always wins.
 
 The direct Linux TUN path has passed physical A/B kernel IPv4 and IPv6 ping,
-TCP/HTTP traffic and clean teardown. Three-node forwarding and physical route
-withdrawal/recovery still require their own acceptance records.
+dynamic MRTA learning, kernel route installation, TCP/HTTP traffic and clean
+teardown. In the retained dynamic run, B began with no route to A, learned both
+A prefixes from the authenticated control channel and pinged A in both address
+families. Three-node forwarding and physical route withdrawal/recovery still
+require their own acceptance records.
 
 After both processes exit, verify their JSON records:
 
@@ -213,7 +216,7 @@ proof of the original sender.
 - duplicate, route-loop, hop-limit and no-route refusal;
 - physical route withdrawal and recovery **open**;
 - packet loss, disconnect and restart handling **open**;
-- bounded MTU behavior **source-tested; physical dynamic-route run required**;
+- bounded MTU behavior **passed on the direct physical A/B path**;
 - exact endpoint firmware and link records;
 - clean TUN, worker, journal and grant teardown;
 - physical multi-hop tests with retained failures and attempt debt **open**.
@@ -221,8 +224,9 @@ proof of the original sender.
 The current ping command validates the routing and ICMP implementation over an
 in-process topology and can target the live kernel TUN. `FabricPacketLink`
 pumps the same `RoutedPacket` bytes through an admitted fabric channel while
-`LinuxTun` attaches complete kernel packets. The physical A–B record is
-retained; the three-node A–B–C routing record remains required before the
+`LinuxTun` attaches complete kernel packets. The
+[physical A–B dynamic-route record](../provenance/BETA2_DYNAMIC_ROUTES_AB.json)
+is retained; the three-node A–B–C routing record remains required before the
 multi-hop fabric is presented as accepted.
 
 ## Relationship to beta.1

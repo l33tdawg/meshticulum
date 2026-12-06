@@ -1,0 +1,126 @@
+{
+  "schema": "meshticulum.beta2.dynamic-routes-acceptance.v1",
+  "status": "direct_two_node_dynamic_routes_passed_multihop_open",
+  "recorded_at": "2026-12-06T13:42:53Z",
+  "package_version": "1.0.0b2",
+  "runtime_source_commit": "dc3b103b47b8fdd46fe6b7e6172d377b965fbe28",
+  "wheel_sha256": "aa42dbb4d72c34fed68e1b3fce4cd6cf2a2dae6013ad29a2655d5653107c6cac",
+  "profile": {
+    "radio_modem": "lora",
+    "frequency_hz": 921375000,
+    "bandwidth_hz": 500000,
+    "spreading_factor": 5,
+    "coding_rate": 5,
+    "chip_power_dbm": 0,
+    "preamble": 32,
+    "sync_word": 18
+  },
+  "tun": {
+    "name": "mtc0",
+    "mtu": 1500,
+    "nonpersistent": true,
+    "interfaces_removed_after_exit": true
+  },
+  "units": {
+    "beta-node-a": {
+      "firmware": "mtb1-86f7307b7c",
+      "overlay_ipv4": "10.44.0.1/32",
+      "overlay_ipv6": "fd44::a/128",
+      "route_mode": "static route to B plus route advertisements"
+    },
+    "beta-node-b": {
+      "firmware": "mtb1-ec9c9d2178",
+      "overlay_ipv4": "10.44.0.2/32",
+      "overlay_ipv6": "fd44::b/128",
+      "route_mode": "initial empty overlay route table; routes learned from A"
+    }
+  },
+  "route_control": {
+    "fabric_content_type": "application/vnd.meshticulum.mrta",
+    "service": "mrta",
+    "advertisement_interval_seconds": 2,
+    "hold_seconds": 12,
+    "initiator_sent": 23,
+    "initiator_received": 23,
+    "responder_sent": 23,
+    "responder_received": 23,
+    "responder_learned": [
+      "10.44.0.1/32",
+      "fd44::a/128"
+    ],
+    "responder_kernel_installed": [
+      "10.44.0.1/32",
+      "fd44::a/128"
+    ],
+    "control_channels_closed": true
+  },
+  "kernel_ping": {
+    "a_to_b_ipv4": {
+      "transmitted": 5,
+      "received": 5,
+      "loss_percent": 0,
+      "average_rtt_ms": 2011.8,
+      "output_sha256": "4dd29182e85ed08c7c0d4a59288a1455652c2a8a98d8b55afb64c1c326be6f46"
+    },
+    "a_to_b_ipv6": {
+      "transmitted": 5,
+      "received": 5,
+      "loss_percent": 0,
+      "average_rtt_ms": 2428.016,
+      "output_sha256": "e8e164609560d7c151171aae243ed2b227d74c70fc770d624829758cc7c60e25"
+    },
+    "b_to_a_ipv4": {
+      "transmitted": 3,
+      "received": 3,
+      "loss_percent": 0,
+      "average_rtt_ms": 979.347,
+      "output_sha256": "838ea4c81f66d79a33fc4717914f3b090b85f1edc7ac036de537423039fe32bb"
+    },
+    "b_to_a_ipv6": {
+      "transmitted": 3,
+      "received": 3,
+      "loss_percent": 0,
+      "average_rtt_ms": 1140.47,
+      "output_sha256": "4f59dac01ac0d16dfe77ffbbd958a75492a80183ce46cc37d63a979bf7e7d78c"
+    }
+  },
+  "fabric": {
+    "session_id": "b33710169f6a02882ac299fd0a427b78",
+    "grant_digest": "4dadd257d5e8dcd48bf2cd6388d45bb451ddd8c9384354d09449136801497f5a",
+    "data_content_type": "application/vnd.meshticulum.mrt1",
+    "initiator_record_sha256": "591fe37ae57b894a91c6f540f1f739e2dcdad0f04fec00f7e2ad486a2d337649",
+    "responder_record_sha256": "8bb44bfc6b9f4e8587d1f1563ace38b19f23134f43e64af6516ff7fcaa9e906c",
+    "acceptance_sha256": "e6e7c6e51bcf053ae52b7420db9ffd160ab4fe0a45bb7740dfbec33825d230bc",
+    "initiator_packets_sent": 16,
+    "initiator_packets_received": 16,
+    "responder_packets_sent": 16,
+    "responder_packets_received": 16,
+    "initiator_attempts": 192,
+    "responder_attempts": 245,
+    "initiator_reserved_estimated_airtime_us": 4252816,
+    "responder_reserved_estimated_airtime_us": 4872328,
+    "worker_fences": 0,
+    "recovered_unknown": 0,
+    "transport_complete": true,
+    "cleanup_completed": true
+  },
+  "evidence_files": {
+    "/Users/l33tdawg/nodejs-projects/sage-commons/work/meshticulum-beta2-dynamic-routes-20261206/EVIDENCE.md": "a61fcd6dbbc16c97ba23d2b42f1e4f3be1ad14ac4b8f6615fdcfdfc52ada2d89",
+    "/Users/l33tdawg/nodejs-projects/sage-commons/work/meshticulum-beta2-dynamic-routes-20261206/PING_EVIDENCE.json": "4a12ad653d550f6d9d992c3f98fee184337ef2afd66cd94786c16ce49422d4a7",
+    "/Users/l33tdawg/nodejs-projects/sage-commons/work/meshticulum-beta2-dynamic-routes-20261206/FAILED_RUNS.json": "90eebdbfd0b489cc8118736b5c8743bf8c9659b0031da35e7906342375647dc7"
+  },
+  "retained_failures": [
+    "A stale node ID caused routing_config_node_id_mismatch before forwarding.",
+    "One responder/initiator launch interval exceeded the bounded reliable-flow startup handshake.",
+    "A post-run retry after the timed service had exited correctly found mtc0 absent and made no radio transmission."
+  ],
+  "not_claimed": [
+    "three-node A-B-C forwarding over physical radios",
+    "sustained packet loss, disconnect and restart recovery",
+    "IP fragmentation and reassembly",
+    "ICMP Path MTU discovery",
+    "field-range, sustained throughput or energy qualification",
+    "production service supervision",
+    "HAT physical qualification"
+  ]
+}

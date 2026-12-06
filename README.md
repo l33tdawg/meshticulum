@@ -7,9 +7,10 @@
 A [SAGE Foundation](https://sage-foundation.net/) project, created and maintained by [Dhillon Andrew Kannabhiran (@l33tdawg)](https://github.com/l33tdawg). Part of the broader [SAGE project](https://github.com/l33tdawg/sage/).
 
 **Beta.2 routed-mesh candidate.** See the
-[IPv4/IPv6 TUN routing layer](docs/BETA2_IP_ROUTING.md) for address and route
-management, kernel ping, authenticated packet forwarding and Linux TUN
-integration. The published
+[release notes](docs/BETA2_RELEASE_NOTES.md) and
+[IPv4/IPv6 TUN routing guide](docs/BETA2_IP_ROUTING.md) for address and route
+management, kernel ping, authenticated packet forwarding, dynamic route
+learning and Linux TUN integration. The published
 [beta.1 transport](docs/BETA1_TRANSPORT.md) and
 [MFP1 connection fabric](docs/FABRIC.md) remain the direct two-node baseline.
 See the [shipping plan](docs/SHIPPING.md) for the January release critical
@@ -121,8 +122,8 @@ duplicate suppression, node address and route management, canonical ICMP ping
 diagnostics, a Linux TUN boundary and bounded dynamic route advertisements
 above the beta.1 links. Run `python examples/ip_routing_loopback.py`,
 `python examples/route_advertisement_loopback.py` or the `meshticulum-ping`
-topology command from that source tree. Physical multi-hop acceptance remains
-open.
+topology command from that source tree. Physical A/B IPv4/IPv6 dynamic routing
+is retained; physical multi-hop acceptance remains open.
 
 ## SAGE project family
 

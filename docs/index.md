@@ -11,6 +11,7 @@ Meshticulum brings bounded radio transfers, authenticated service boundaries and
 | [Shipping plan](SHIPPING.md) | The January critical path, release blockers and beta.1 freeze policy |
 | [Beta.1 release notes](BETA1_RELEASE_NOTES.md) | Public-scope summary and installation entry point for the candidate |
 | [Beta.1 publication handoff](BETA1_PUBLICATION.md) | Exact evidence, tag, draft-release and approval sequence |
+| [Beta.2 release notes](BETA2_RELEASE_NOTES.md) | Routed IPv4/IPv6 scope, physical A/B evidence and explicit multi-hop limits |
 | [Repository history](REPOSITORY_HISTORY.md) | Preserved extraction history and the current Meshticulum/Lantern boundary |
 | [Attribution and project family](PROJECT_FAMILY.md) | SAGE Foundation stewardship, the main SAGE repository and the separate Lantern product repository |
 | [Why Meshticulum](WHY.md) | The gap we are trying to close and the priorities drawn from embedded radio meshes and secure networking |
