@@ -1,5 +1,6 @@
 """Bounded IP-over-Meshticulum routing primitives."""
 
+from .advertise import AdvertisedRoute, RouteAdvertisement, RouteLearner
 from .config import OverlayConfig, load as load_config, write as write_config
 from .icmp import EchoDatagram, echo_reply, echo_request, parse_echo
 from .link import FabricPacketLink
@@ -22,6 +23,7 @@ from .tun import LinuxTun, TunPacketAdapter
 __all__ = [
     "MAX_ROUTED_PACKET_BYTES",
     "EchoDatagram",
+    "AdvertisedRoute",
     "FabricPacketLink",
     "LocalTopology",
     "LinuxTun",
@@ -30,6 +32,8 @@ __all__ = [
     "PacketDisposition",
     "PacketRouter",
     "RouteTable",
+    "RouteAdvertisement",
+    "RouteLearner",
     "RouteType",
     "RoutedPacket",
     "RoutingEntry",

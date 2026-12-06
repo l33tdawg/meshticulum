@@ -75,6 +75,30 @@ class RouteTable:
         self._add(entry)
         return entry
 
+    def replace_route(self, prefix, link_id, next_hop, *, metric=0):
+        """Replace the learned link route for one exact prefix."""
+        prefix = ipaddress.ip_network(prefix, strict=False)
+        for key, entry in tuple(self._entries.items()):
+            if entry.prefix == prefix and entry.kind is RouteType.LINK:
+                del self._entries[key]
+        entry = RoutingEntry(prefix, RouteType.LINK, link_id, next_hop, metric)
+        self._add(entry)
+        return entry
+
+    def remove_route(self, prefix, *, link_id, next_hop):
+        """Remove one exact learned link route if it is still current."""
+        prefix = ipaddress.ip_network(prefix, strict=False)
+        for key, entry in tuple(self._entries.items()):
+            if (
+                entry.prefix == prefix
+                and entry.kind is RouteType.LINK
+                and entry.link_id == link_id
+                and entry.next_hop == next_hop
+            ):
+                del self._entries[key]
+                return True
+        return False
+
     def _add(self, entry):
         key = (entry.prefix, entry.kind, entry.link_id, entry.next_hop, entry.metric)
         require(key not in self._entries, "duplicate_route")

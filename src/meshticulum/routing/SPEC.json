@@ -24,6 +24,7 @@
     "address_config": "Each node has one or more exact IPv4/IPv6 host addresses stored in meshticulum.routing-config.v1.",
     "diagnostics": "meshticulum-ping builds canonical ICMPv4/ICMPv6 echo traffic and reports an in-process topology link trace; it does not substitute for TUN or radio acceptance.",
     "tun_bridge": "LinuxTun creates one non-persistent Linux TUN; FabricPacketLink carries length-prefixed MRT1 frames over one admitted fabric channel.",
+    "route_advertisement": "MRTA advertisements carry monotonic origin sequences, bounded holds and at most 64 IPv4/IPv6 prefixes. RouteLearner installs only advertisements received from the exact authenticated direct neighbor.",
     "same_link_loop": "Refused before transmit.",
     "duplicates": "Bounded, expiring cache keyed by origin node and packet ID.",
     "hop_limit": "IPv4 TTL or IPv6 Hop Limit is decremented at every forwarding hop; a packet at one is dropped when forwarding."
@@ -37,7 +38,7 @@
     "physical TUN-over-radio multi-node qualification",
     "multicast or broadcast forwarding",
     "IP fragmentation or reassembly",
-    "dynamic route advertisement",
+    "integrated periodic route-control daemon and physical withdrawal/recovery qualification",
     "DHCP, DNS, NAT or internet egress",
     "ping over a physically admitted multi-node link",
     "multi-access shared-medium routing",

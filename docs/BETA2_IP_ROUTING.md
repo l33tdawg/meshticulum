@@ -94,6 +94,10 @@ The initial source implementation includes:
 - explicit TUN address/static-route setup;
 - a length-prefixed MRT1 stream adapter over one admitted fabric channel and a
   direct TUN/radio service example.
+- strict `MRTA` route advertisements with monotonic sequence numbers and bounded
+  hold times;
+- learned-route replacement, explicit withdrawal and expiry, restricted to the
+  exact authenticated direct next hop;
 
 `LinuxTun` now creates one non-persistent Linux TUN owned by the calling
 process. `configure_linux_tun` explicitly assigns the configured host
@@ -130,6 +134,11 @@ python tools/verify_ip_radio_acceptance.py \
 The verifier requires closed channels, complete transports, clean endpoint
 cleanup, non-fenced positive attempt journals, matching sessions/profile/TUN
 configuration and crossed packet-accounting equality in both directions.
+
+The route-control core can now replace or withdraw learned prefixes from one
+authenticated neighbor without editing the static config. The periodic
+advertisement daemon, route convergence policy and physical withdrawal test
+remain beta.2 work.
 
 ## Initial limits
 
