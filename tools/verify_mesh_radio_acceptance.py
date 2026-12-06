@@ -49,6 +49,24 @@ def learned_prefixes(record):
     }
 
 
+def learned_mtus(record):
+    advertisements = record.get("route_advertisements")
+    require(type(advertisements) is dict, "mesh_dynamic_routes_required")
+    learned = advertisements.get("learned")
+    require(type(learned) is list, "invalid_mesh_learned_routes")
+    values = {}
+    for row in learned:
+        require(
+            type(row) is dict
+            and type(row.get("prefix")) is str
+            and type(row.get("mtu")) is int
+            and 1280 <= row["mtu"] <= 1500,
+            "invalid_mesh_learned_route",
+        )
+        values[row["prefix"]] = row["mtu"]
+    return values
+
+
 def load_single(value):
     required = {
         "schema",
@@ -163,7 +181,9 @@ def load_relay(value):
             and peer.get("attempt_journal", {}).get("fenced") is False
             and peer.get("attempt_journal", {}).get("attempts", 0) > 0
             and peer.get("packets_sent_to_fabric", 0) > 0
-            and peer.get("packets_received_from_fabric", 0) > 0,
+            and peer.get("packets_received_from_fabric", 0) > 0
+            and type(peer.get("link_mtu")) is int
+            and 1280 <= peer["link_mtu"] <= 1500,
             "invalid_mesh_relay_peer",
         )
     return value
@@ -236,6 +256,14 @@ def verify(left, relay, right):
     require(
         right_local <= relay_learned and left_local <= relay_learned,
         "mesh_relay_learned_inventory_mismatch",
+    )
+    minimum_path_mtu = min(left_peer["link_mtu"], right_peer["link_mtu"])
+    left_mtus = learned_mtus(left)
+    right_mtus = learned_mtus(right)
+    require(
+        all(left_mtus.get(prefix) == minimum_path_mtu for prefix in right_local)
+        and all(right_mtus.get(prefix) == minimum_path_mtu for prefix in left_local),
+        "mesh_path_mtu_mismatch",
     )
     installed = set(relay["kernel_routes"]["installed"])
     require(

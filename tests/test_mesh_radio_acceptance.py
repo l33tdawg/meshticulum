@@ -33,7 +33,7 @@ def leaf(unit, node_id, link_id, local, remote, grant, session):
         "channel": {"state": "closed", "reason": None},
         "route_channel_closed": True,
         "route_advertisements": {
-            "learned": [{"prefix": remote}],
+            "learned": [{"prefix": remote, "mtu": 1500}],
         },
         "attempt_journal": {
             "attempts": 20,
@@ -61,6 +61,7 @@ def records():
             "generation": session * 32,
             "packets_sent_to_fabric": sent,
             "packets_received_from_fabric": received,
+            "link_mtu": 1500,
             "disconnected": False,
             "data_channel": {"state": "closed", "reason": None},
             "route_channel": {"state": "closed", "reason": None},
@@ -132,4 +133,12 @@ def test_three_record_mesh_acceptance_rejects_missing_kernel_route(tmp_path):
     relay["kernel_routes"]["installed"] = ["fd00::a/128"]
     paths = write_records(tmp_path, left, relay, right)
     with pytest.raises(SystemExit, match="mesh_relay_kernel_routes_missing"):
+        verify(*paths)
+
+
+def test_three_record_mesh_acceptance_rejects_wrong_path_mtu(tmp_path):
+    left, relay, right = records()
+    left["route_advertisements"]["learned"][0]["mtu"] = 1400
+    paths = write_records(tmp_path, left, relay, right)
+    with pytest.raises(SystemExit, match="mesh_path_mtu_mismatch"):
         verify(*paths)
