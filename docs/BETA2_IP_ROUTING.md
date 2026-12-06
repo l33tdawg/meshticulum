@@ -119,6 +119,18 @@ This path is source-implemented; Linux TUN over the physical A/B pair,
 three-node forwarding, route advertisements and recovery still require their
 own acceptance records.
 
+After both processes exit, verify their JSON records:
+
+```sh
+python tools/verify_ip_radio_acceptance.py \
+  initiator-result.json responder-result.json \
+  --source-commit "$MESHTICULUM_COMMIT" --output acceptance.json
+```
+
+The verifier requires closed channels, complete transports, clean endpoint
+cleanup, non-fenced positive attempt journals, matching sessions/profile/TUN
+configuration and crossed packet-accounting equality in both directions.
+
 ## Initial limits
 
 - one complete IP packet per routed envelope;
@@ -149,6 +161,8 @@ proof of the original sender.
 ## Required beta.2 acceptance
 
 - three-node A-B-C routing in both directions;
+- direct A/B IPv4 and IPv6 kernel ping;
+- direct A/B TCP and HTTP-style application traffic;
 - TUN packets entering from ordinary applications;
 - IPv4 and IPv6 address assignment;
 - at least two independent TCP connections over routed packets;
