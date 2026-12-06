@@ -38,6 +38,7 @@ namespaces = false
 "meshticulum.scheduler" = ["SPEC.json"]
 "meshticulum.bench" = ["SPEC.json"]
 "meshticulum.fabric" = ["SPEC.json"]
+"meshticulum.routing" = ["SPEC.json"]
 "meshticulum.flow" = ["README.md"]
 "meshticulum.transport" = ["SPEC.json"]
 

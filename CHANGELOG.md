@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.0.0-beta.2 — IP routing development
+
+- strict `MRT1` routed IP envelopes for complete IPv4 and IPv6 packets;
+- longest-prefix route table with local routes and peer-bound link next hops;
+- IPv4 TTL and IPv6 Hop Limit decrement with IPv4 checksum repair;
+- bounded expiring duplicate suppression and loop refusal;
+- three-node source routing tests and a caller-owned packet descriptor adapter.
+
+This branch remains a source prototype. Linux TUN creation, dynamic route
+advertisement, reassembly/MTU services, loss/recovery handling and physical
+multi-hop acceptance remain open.
+
 ## 1.0.0-beta.1 (`1.0.0b1`) — unreleased candidate
 
 Beta.1 introduces the first application-facing Meshticulum transport:

@@ -1,0 +1,43 @@
+{
+  "schema": "meshticulum.routing.mrt1.v1",
+  "status": "beta2_source_prototype",
+  "purpose": "Route bounded IPv4 and IPv6 packets across explicitly authenticated point-to-point Meshticulum links.",
+  "packet_envelope": {
+    "magic": "MRT1",
+    "version": 1,
+    "header": [
+      "magic:4",
+      "version:u8",
+      "flags:u8=0",
+      "reserved:u16=0",
+      "packet_id:16",
+      "origin_node:32",
+      "ip_packet_bytes:u16"
+    ],
+    "maximum_envelope_bytes": 1558,
+    "maximum_ip_packet_bytes": 1500
+  },
+  "routing": {
+    "lookup": "IPv4/IPv6 longest-prefix match",
+    "forwarding": "Only registered point-to-point links are usable next hops.",
+    "next_hop_binding": "Every link route names a 32-byte next-hop node ID that must equal the registered link peer.",
+    "same_link_loop": "Refused before transmit.",
+    "duplicates": "Bounded, expiring cache keyed by origin node and packet ID.",
+    "hop_limit": "IPv4 TTL or IPv6 Hop Limit is decremented at every forwarding hop; a packet at one is dropped when forwarding."
+  },
+  "security": {
+    "link_authentication": "The underlying Meshticulum link authenticates the direct neighbour.",
+    "origin_claim": "Origin metadata is for duplicate suppression and diagnostics, not end-to-end authorization.",
+    "relay_confidentiality": "The private beta baseline does not claim payload confidentiality from a relay. Use an appropriate end-to-end IP security or private envelope."
+  },
+  "not_claimed": [
+    "kernel TUN integration",
+    "multicast or broadcast forwarding",
+    "IP fragmentation or reassembly",
+    "dynamic route advertisement",
+    "DHCP, DNS, NAT or internet egress",
+    "multi-access shared-medium routing",
+    "MeshCore or Reticulum interoperability",
+    "field-range, throughput or energy qualification"
+  ]
+}

@@ -114,6 +114,12 @@ flow-control windows, half-close and reset over that session. Applications can
 implement messaging or HTTP/1.x-style services without touching radio frames.
 MFP1 is an application fabric, not transparent IP routing.
 
+Beta.2 work is tracked separately in the
+[IP routing design](docs/BETA2_IP_ROUTING.md). It adds longest-prefix IPv4/IPv6
+packet routing, IP hop-limit handling, duplicate suppression and a planned TUN
+boundary above the beta.1 links. Run `python examples/ip_routing_loopback.py`
+from that source tree to exercise the three-node forwarding core.
+
 ## SAGE project family
 
 | Project | Repository and scope |
@@ -298,6 +304,7 @@ A Lantern device service run needs Lantern's separately provisioned finite grant
 | `src/meshticulum/flow` | Accepted bounded reliable-flow and finite-port candidate |
 | `src/meshticulum/transport` | MTP1 messages, request/reply clients and sequential radio sessions |
 | `src/meshticulum/fabric` | MFP1 named services, multiplexed connections, flow control, half-close and reset |
+| `src/meshticulum/routing` | Beta.2 IPv4/IPv6 packet validation, longest-prefix routes, forwarding and TUN-like descriptor adapter |
 | `src/meshticulum/bench` | Authenticated frames, journals, reusable workers and public service composition |
 | `src/meshticulum/ip` | Authenticated TCP prototype, bounded stream budgets and replay state |
 | `src/meshticulum/resources` | Signed public packs, block exchange, verified cache and path policy |
