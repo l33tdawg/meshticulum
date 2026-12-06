@@ -1,5 +1,27 @@
 # Public SDK radio measurements
 
+## Alpha.6 fast-turn qualification — 6 December 2026
+
+Two independent 65,536-byte Unit B sender -> Unit A receiver files used exact
+source `357c100ed48014ae22abe180b786326564e3a768`, sender firmware
+`mtb1-ec9c9d2178` and receiver firmware `mtb1-86f7307b7c`.
+
+| Sample | Sender process startup -> authenticated receipt | Useful goodput |
+| --- | ---: | ---: |
+| 1 | 16.368020 s | **4,003.905 B/s** |
+| 2 | 16.142976 s | **4,059.722 B/s** |
+
+The SF5/BW500, CR4/5, 921.375 MHz, preamble32, sync18 profile used 340 queued
+DATA frames and 11 authenticated fast tails per run. Both runs had zero DATA
+retransmissions, duplicate flow events, recovered UNKNOWNs, fences or new
+native receive drops. Receiver assembly verified all 65,536 bytes in both
+files, and both endpoint children closed without forced cleanup.
+
+The 20 ms reverse guard applies only after the exact final DATA packet marked
+as the train tail. The 5 ms receive interval and ordinary 100 ms reverse floor
+remain unchanged. This is a finite near-bench qualification, not sustained or
+field-range qualification. [Configuration and hashes](../benchmarks/2026-12-06-alpha6-fast-turn/README.md).
+
 ## Alpha.5 finite 64 KiB sample — 13 November 2026
 
 Alpha.5 adds opt-in authenticated DATA end-of-turn markers, bounded train32

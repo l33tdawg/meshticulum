@@ -1,5 +1,31 @@
 # Meshticulum alpha release status
 
+## 1.0.0-alpha.6 — 2026-12-06
+
+Alpha.6 publishes the authenticated fast turn-end implementation and the
+installed-runtime startup path. Two independent 65,536-byte Unit B -> Unit A
+transfers completed from sender process startup through authenticated receipt
+at **4,003.905** and **4,059.722 useful B/s**. The file SHA-256 was
+`340b616122593d65bbc1ea98e9a8f51cc91dfba631a9424711d6054c33f17137` in both
+runs. Unit A independently assembled and verified the whole file.
+
+The profile was SF5/BW500, CR4/5, 921.375 MHz, 32-symbol preamble, sync word
+18 and 0 dBm requested chip power. The sender used firmware
+`mtb1-ec9c9d2178`; the receiver used `mtb1-86f7307b7c`. Both samples recorded
+340 queued DATA frames, 11 authenticated fast tails, zero retransmissions,
+zero duplicate flow events and zero new native receive drops. Both endpoint
+children exited zero without forced cleanup inside the original scope.
+
+This is a finite two-sample qualification, not a sustained distribution,
+field-range, energy or EIRP result. Queue, reverse, crypto, replay, debt and
+original-deadline semantics remain retained. The
+[benchmark](../benchmarks/2026-12-06-alpha6-fast-turn/README.md) binds the
+timing boundaries and source/firmware identities.
+
+The Python package is `1.0.0a6`, targeting `v1.0.0-alpha.6`. Final release
+wheel, normalized source archive, manifest and public-download verification
+are recorded separately below after artifact construction.
+
 ## 1.0.0-alpha.5 — 2026-11-13
 
 Alpha.5 adds opt-in authenticated DATA end-of-turn markers, bounded train32

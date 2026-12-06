@@ -1,9 +1,26 @@
 # Performance and measurement
 
-The latest Alpha 4 repeat measured **3,149.246–3,192.081 useful B/s including
-sender startup** for three exact-wheel SF5/BW500 files. Each used the repaired
-train12 policy and had one DATA retransmission. This is a finite near-bench
-repeat, not a sustained-capacity distribution.
+The Alpha.6 fast-turn qualification measured **4,003.905 and 4,059.722 useful
+B/s from sender process startup through authenticated receipt** for two
+independent 65,536-byte SF5/BW500 files. Both verified the whole file with zero
+retransmissions or duplicate flow events. This is a finite near-bench repeat,
+not a sustained-capacity or field-range distribution.
+
+## Alpha.6 fast turn: 6 December 2026
+
+Both samples used exact source `357c100ed48014ae22abe180b786326564e3a768`,
+sender firmware `mtb1-ec9c9d2178` and receiver firmware
+`mtb1-86f7307b7c`. The transfer took 16.368020 and 16.142976 seconds.
+Separate queue-submission goodput was 4,090.404 and 4,152.400 B/s.
+
+Each run queued 340 DATA frames and emitted 11 authenticated fast tails.
+Receiver assembly verified the complete file; both endpoints closed inside the
+original scope without forced cleanup. The ordinary 100 ms reverse floor,
+5 ms receive interval, queue depth, deadlines, replay and debt rules remain
+unchanged. [Measured configuration, hashes and limits](../benchmarks/2026-12-06-alpha6-fast-turn/README.md).
+
+The previous Alpha.4 repeat measured **3,149.246–3,192.081 useful B/s including
+sender startup** for three exact-wheel SF5/BW500 files.
 
 ## SF5 Alpha 4 repeat: 30 October 2026
 

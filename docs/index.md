@@ -1,6 +1,6 @@
 # Meshticulum documentation
 
-Meshticulum brings bounded radio transfers, authenticated service boundaries and verified resources into a system intended to span LoRa and IP. This guide starts with the design, then follows the source and the evidence needed to qualify it. [Experimental alpha.5](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.5) adds authenticated turn-end markers and a finite 64 KiB sample at 3,757.917 B/s including startup; start with the [SDK installation guide](SDK_GUIDE.md#install-the-alpha-or-checkout).
+Meshticulum brings bounded radio transfers, authenticated service boundaries and verified resources into a system intended to span LoRa and IP. This guide starts with the design, then follows the source and the evidence needed to qualify it. Experimental alpha.6 adds authenticated fast turn ends and two independent 64 KiB samples at **4,003.905** and **4,059.722 useful B/s** including sender process startup; start with the [SDK installation guide](SDK_GUIDE.md#install-the-alpha-or-checkout).
 
 ## Understand the project
 
@@ -39,7 +39,7 @@ Start with [installation and the standalone test command](../README.md#install-a
 | [Lantern's SAGE integration](SAGE_INTEGRATION.md) | Understand the separate owning repository for protected capture, replay and private inbox admission |
 | [Extraction and provenance](EXTRACTION.md) | Trace code to its original snapshot, inspect frozen flow pins or understand package bridges |
 | [Coordinated public pilot](HARDWARE_PILOT.md) | Follow native provisioning, relay provenance, publisher verification and the remaining physical checks |
-| [Alpha release status](RELEASE_READINESS.md) | Check alpha.5 artifacts and hardware evidence, earlier releases and remaining qualification |
+| [Alpha release status](RELEASE_READINESS.md) | Check alpha.6 artifacts and hardware evidence, earlier releases and remaining qualification |
 | [Third-party inventory](THIRD_PARTY.md) | Identify runtime and firmware dependencies and outstanding redistribution requirements |
 | [Repository instructions](../AGENTS.md) | Change transport or integration behavior while preserving its contracts and writer ownership |
 | [Frozen flow history](../src/meshticulum/flow/README.md) | Inspect the accepted candidate's revisions, invariants and historical source controls |
@@ -48,7 +48,7 @@ The flow history includes references to lab receipts in the original SAGE checko
 
 ## Follow qualification
 
-The [roadmap](ROADMAP.md) separates current evidence, published alpha scope and later work. Alpha 4 records three useful encrypted deliveries above 3 kB/s (24 kbit/s) including sender startup on its declared near-bench SF5 path, with reliable verified completion and a deployable SDK/firmware source-build path. The 250 kB, 500 kB and 1 MB files reach 2.111, 2.216 and 2.230 kB/s whole-file, clearing the owner's 2.0 kB/s floor; a first 1 MB sample measured 1.750 kB/s under heavy sender-host load and stays in the record. Three HTTP gateway browser requests rendered public pages in 17.77–17.99 seconds with a normal 30-second timeout. Sustained larger-file performance, wider mixed/native integration, private security and field qualification remain required. The optional 4 to 5 kB/s (32 to 40 kbit/s) stretch and post-quantum feasibility work belong after the baseline.
+The [roadmap](ROADMAP.md) separates current evidence, published alpha scope and later work. Alpha.6 records two independent useful encrypted deliveries above 4 kB/s (32 kbit/s) including sender process startup on its declared near-bench SF5 path, with whole-file receiver verification and zero retransmissions or duplicate flow events. Sustained larger-file performance, wider mixed/native integration, private security and field qualification remain required. The post-quantum feasibility work remains separate.
 
 Read [Performance](PERFORMANCE.md) alongside that roadmap. Source controls, modeled workers and loopback transfers provide useful implementation evidence. Physical RF completion, peer receipt, publisher verification and production application acceptance need their respective observations.
 

@@ -1,39 +1,25 @@
 # Roadmap
 
-Alpha.5 has one verified 65,536-byte LoRa result at **3,757.917 useful B/s**
-including sender startup. The 4,000 B/s target remains open; sustained
-performance, field range and broader qualification remain unproven.
+Alpha.6 has two independent verified 65,536-byte LoRa results at
+**4,003.905** and **4,059.722 useful B/s** including sender process startup.
+Sustained performance, field range, energy/EIRP and broader qualification
+remain unproven.
 
 ## Current status
 
-Alpha.5 adds opt-in authenticated DATA end-of-turn markers, bounded train32
-and larger-file bench modes, checked HAT receive rearm, and precise handling
-of proven host-budget refusal. Experimental capabilities remain opt-in, and frozen reliable-flow bytes
-remain unchanged. Existing burst paths now classify proven pre-admission
-budget exhaustion explicitly and bound cleanup of already admitted work.
-Explicit capabilities, original deadlines, replay decisions, owner checks
-and paid debt still govern experimental paths.
+Alpha.6 enables the reviewed [authenticated fast turn-end](FAST_TURN_END.md)
+implementation and installed-runtime startup path. Two independent samples
+used the same fresh 65,536-byte file and exact firmware identities. Both
+delivered 340 queued DATA frames and 11 authenticated fast tails with zero
+retransmissions, duplicate flow events, recovered UNKNOWNs, fences or new
+native receive drops. Unit A independently verified the whole file in both
+runs.
 
-One 65,536-byte LoRa file using measured source
-`794ea7111aa51aa9c91867bc6f28b610f3ae79af` completed in **17.439448 seconds**
-from sender startup to authenticated receipt: **3,757.917 useful B/s**.
-Queue-submission-only goodput was **3,920.427 B/s**, a separate boundary.
-Six DATA retries and 14 accepted end markers were observed. Both endpoints
-closed with no new native receive drops; independent whole-file verification
-and original-scope expiry were checked. This single bench sample does not
-establish sustained or general 4 kB/s performance, field range or a causal
-comparison. Prior failed attempts, unknown outcomes and paid debt remain
-retained, including across separately authorized recovery.
-
-[Measured configuration and limits](../benchmarks/2026-11-13-alpha5-file64/README.md).
-
-Source now contains an opt-in [authenticated fast turn-end experiment](FAST_TURN_END.md).
-Policy v12 and firmware capability `MBT4` reduce the native reverse guard only
-after the exact final request already marked as the train32 tail. The retained
-trace suggests up to 1.040 seconds saved across 13 reverse boundaries, which is
-still just below the 4 kB/s target by itself. No physical fast-turn result
-exists; the non-marker 100 ms floor, 5 ms receive interval, 2 s deadline,
-queue-eight and host-pending-three limits remain unchanged.
+The non-marker 100 ms reverse floor, 5 ms receive interval, 2 s deadline,
+queue-eight and host-pending-three limits remain unchanged. The
+[Alpha.6 benchmark](../benchmarks/2026-12-06-alpha6-fast-turn/README.md)
+retains the two timing boundaries and finite-sample limits. The previous
+Alpha.5 result remains historical evidence at 3,757.917 B/s.
 
 
 ## Alpha.4 and earlier measured history
@@ -123,7 +109,7 @@ receipt, they group distinct, already proven missing frames into trains of at
 most eight packets. The original per-frame accounting and listening floors
 remain. Source controls passed, but v8 has no physical qualification result.
 
-The [public repository](https://github.com/l33tdawg/meshticulum) and [project website](https://l33tdawg.github.io/meshticulum/) accompany the [experimental `1.0.0-alpha.4` prerelease](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.4-r2). The release provides the SDK wheel, normalized source archive and firmware source-build materials. [Release status](RELEASE_READINESS.md) records the exact artifact checks and hardware scope. You can [install from source](../README.md#install-and-explore) or review the release assets.
+The [public repository](https://github.com/l33tdawg/meshticulum) and [project website](https://l33tdawg.github.io/meshticulum/) accompany the experimental `1.0.0-alpha.6` prerelease. The release provides the SDK wheel, normalized source archive, exact sender firmware image and build evidence. [Release status](RELEASE_READINESS.md) records the exact artifact checks and hardware scope. You can [install from source](../README.md#install-and-explore) or review the release assets.
 
 Alpha.3 removes repeated full-history scans from journal accounting and adds
 [opt-in host phase timings](HOST_PROFILING.md) for queue, serial, journal and

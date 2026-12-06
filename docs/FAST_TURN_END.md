@@ -1,9 +1,16 @@
 # Authenticated fast turn-end reverse guard
 
-This source experiment adds policy v12 and capability `MBT4` for an explicit
+This alpha.6 implementation adds policy v12 and capability `MBT4` for an explicit
 SF5 train32 flow that has already admitted the authenticated DATA turn-end
 feature. It reduces only the native reverse guard after the exact DATA packet
 marked as the train tail, from 100 ms to 20 ms. Every other guard is unchanged.
+
+Two independent physical 64 KiB samples used firmware `mtb1-ec9c9d2178` and
+completed from sender process startup through authenticated receipt at
+**4,003.905** and **4,059.722 useful B/s**. Receiver assembly verified the
+whole file in both runs. Zero retransmissions, duplicate flow events, recovered
+UNKNOWNs, fences or new receive drops were observed. See the
+[release benchmark](../benchmarks/2026-12-06-alpha6-fast-turn/README.md).
 
 The host selects the reduced guard before the serial DATA command. The MCU
 binds that request to the already-open token, original deadline, train32
@@ -32,7 +39,7 @@ to the installed `mtb1-9179828658` source identity. The fast application has
 its own identity and still requires a separately authorized installation and
 physical run.
 
-## Performance hypothesis
+## Alpha.5 hypothesis and Alpha.6 result
 
 The retained Alpha.5 64 KiB trace completed 65,536 useful bytes in
 17.439448 seconds. It recorded 14 authenticated end markers and 13 intervening
@@ -46,8 +53,11 @@ not a claimed threshold crossing. Removing the six observed retransmissions or
 reducing host startup and marker-to-ACK work can supply the remaining small
 margin. A physical run must measure the combined result.
 
-The calculation is not a throughput result. It ignores changed contention,
-RF loss, receive timing and host scheduling.
+That historical calculation was not a throughput result. Alpha.6 subsequently
+combined the exact-tail guard with installed-wheel startup, authenticated
+launch alignment and a microsecond wait to an already admitted MCU start
+boundary. The measured result clears 4,000 B/s in both retained samples while
+retaining every receive and reverse floor.
 
 ## Source controls
 

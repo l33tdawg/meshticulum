@@ -1,8 +1,8 @@
 # Release notes
 
-## Unreleased
+## 1.0.0-alpha.6 (`1.0.0a6`) — 2026-12-06
 
-Adds an opt-in authenticated fast turn-end source experiment. A distinct v12
+Adds an opt-in authenticated fast turn-end implementation. A distinct v12
 policy, v2 route capability and `MBT4` firmware capability select a 20 ms
 reverse guard only after the exact final DATA request already marked as the
 train tail. Non-marker, non-tail, retry, refusal and uncertain paths retain the
@@ -17,10 +17,13 @@ with microsecond precision when less than one scheduler tick remains. The
 one-millisecond maximum service interval and every 5 ms receive, 20/100 ms
 reverse, queue and deadline guard remain unchanged.
 
-The retained Alpha.5 trace suggests removing up to 1.040 seconds of repeated
-reverse turns across 13 marker boundaries. That calculation remains below
-4,000 B/s by itself and is not a measured result; fresh physical qualification
-is required.
+Two independent physical 65,536-byte Unit B -> Unit A transfers used the exact
+source and firmware identities in the [Alpha.6 benchmark](benchmarks/2026-12-06-alpha6-fast-turn/README.md).
+They completed at **4,003.905** and **4,059.722 useful B/s from sender process
+startup through authenticated receipt**, with independent whole-file
+verification, zero retransmissions or duplicate flow events, and clean endpoint
+closure. This is a finite near-bench distribution, not sustained, field-range,
+energy or EIRP qualification.
 
 ## 1.0.0-alpha.5 (`1.0.0a5`) — 2026-11-13
 

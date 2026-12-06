@@ -6,34 +6,26 @@
 
 A [SAGE Foundation](https://sage-foundation.net/) project, created and maintained by [Dhillon Andrew Kannabhiran (@l33tdawg)](https://github.com/l33tdawg). Part of the broader [SAGE project](https://github.com/l33tdawg/sage/).
 
-**Experimental `1.0.0-alpha.5` (`1.0.0a5`).** See [release status](docs/RELEASE_READINESS.md) for artifact validation and the exact measured scope. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).
+**Experimental `1.0.0-alpha.6` (`1.0.0a6`).** See [release status](docs/RELEASE_READINESS.md) for artifact validation and the exact measured scope. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).
 
-Alpha.5 adds opt-in authenticated DATA end-of-turn markers, bounded train32
-and larger-file bench modes, checked HAT receive rearm, and precise handling
-of proven host-budget refusal. Experimental capabilities remain opt-in, and frozen reliable-flow bytes
-remain unchanged. Existing burst paths now classify proven pre-admission
-budget exhaustion explicitly and bound cleanup of already admitted work.
-Explicit capabilities, original deadlines, replay decisions, owner checks
-and paid debt still govern experimental paths.
+Alpha.6 turns the authenticated fast turn-end experiment into a measured
+public implementation. Two independent 65,536-byte Unit B -> Unit A LoRa
+transfers completed from sender process startup through authenticated receipt
+at **4,003.905** and **4,059.722 useful B/s**. Both used the same
+SF5/BW500 profile, verified the complete file at the receiver, recorded zero
+DATA retransmissions or duplicate flow events, and closed both endpoints
+inside the original scope. Queue-to-receipt goodput was 4,090–4,152 B/s.
 
-One 65,536-byte LoRa file using measured source
-`794ea7111aa51aa9c91867bc6f28b610f3ae79af` completed in **17.439448 seconds**
-from sender startup to authenticated receipt: **3,757.917 useful B/s**.
-Queue-submission-only goodput was **3,920.427 B/s**, a separate boundary.
-Six DATA retries and 14 accepted end markers were observed. Both endpoints
-closed with no new native receive drops; independent whole-file verification
-and original-scope expiry were checked. This single bench sample does not
-establish sustained or general 4 kB/s performance, field range or a causal
-comparison. Prior failed attempts, unknown outcomes and paid debt remain
-retained, including across separately authorized recovery.
-See the [Alpha.5 benchmark](benchmarks/2026-11-13-alpha5-file64/README.md) for
-configuration, accounting and retained failure details.
+The fast 20 ms reverse guard applies only after the exact authenticated final
+DATA packet marked as the train tail. The 5 ms inter-packet receive interval,
+100 ms ordinary reverse guard, two-second autonomous hold, queue depth eight,
+host-pending three, crypto, flow, replay and debt semantics remain unchanged.
+The [Alpha.6 benchmark](benchmarks/2026-12-06-alpha6-fast-turn/README.md)
+retains the timing boundaries, source and firmware identities and finite-sample
+limits. This is not a field-range, sustained-distribution, energy or EIRP claim.
 
-Source also has an opt-in [authenticated fast turn-end experiment](docs/FAST_TURN_END.md).
-It shortens the native reverse guard only after the exact final DATA request
-already marked as the train tail. The retained trace projects up to 1.040
-seconds saved across 13 reverse boundaries, still just below 4,000 B/s by
-itself. This is a source hypothesis pending fresh hardware qualification.
+Alpha.5 remains the previous immutable release and retains its original
+3,757.917 B/s [benchmark](benchmarks/2026-11-13-alpha5-file64/README.md).
 
 Alpha.4 repairs a saturated train12 recovery stall. A fully occupied logical
 window with no physical DATA outstanding can now use one fresh authenticated

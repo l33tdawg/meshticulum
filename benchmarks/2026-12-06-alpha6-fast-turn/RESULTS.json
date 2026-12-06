@@ -1,0 +1,55 @@
+{
+  "schema": "meshticulum.fast-turn-release-samples.v1",
+  "source_commit": "357c100ed48014ae22abe180b786326564e3a768",
+  "sender_firmware": "mtb1-ec9c9d2178",
+  "sender_firmware_sha256": "662c9bcbe112f574fa53192ccbaafb4f3c101944f0dec924b459d5ed0f06ffaa",
+  "receiver_firmware": "mtb1-86f7307b7c",
+  "profile": {
+    "frequency_hz": 921375000,
+    "bandwidth_hz": 500000,
+    "spreading_factor": 5,
+    "coding_rate": 5,
+    "chip_power_dbm": 0,
+    "preamble": 32,
+    "sync_word": 18
+  },
+  "payload_bytes": 65536,
+  "payload_sha256": "340b616122593d65bbc1ea98e9a8f51cc91dfba631a9424711d6054c33f17137",
+  "samples": [
+    {
+      "sample": 1,
+      "scope_sha256": "873d88e8ecbb845baa11677ed0ad2c2ea065874e81768555f1a611e59d98f368",
+      "sender_process_start_us": 16368020,
+      "sender_goodput_Bps": 4003.905176068944,
+      "queue_submit_to_receipt_us": 16021888,
+      "queue_goodput_Bps": 4090.404326880827,
+      "sender_attempts": 341,
+      "receiver_attempts": 13,
+      "retransmits": 0,
+      "duplicates": 0,
+      "new_receiver_drops": 0,
+      "receiver_whole_file_verified": true,
+      "both_endpoints_closed": true
+    },
+    {
+      "sample": 2,
+      "scope_sha256": "3c6c089a0cbb4d61e182e28dfdbac5fc228b6dec3260e62a42d2c85ed3088a05",
+      "sender_process_start_us": 16142976,
+      "sender_goodput_Bps": 4059.722321336537,
+      "queue_submit_to_receipt_us": 15782680,
+      "queue_goodput_Bps": 4152.399972628223,
+      "sender_attempts": 341,
+      "receiver_attempts": 13,
+      "retransmits": 0,
+      "duplicates": 0,
+      "new_receiver_drops": 0,
+      "receiver_whole_file_verified": true,
+      "both_endpoints_closed": true
+    }
+  ],
+  "target_goodput_Bps": 4000,
+  "both_samples_met_target": true,
+  "sustained_distribution_qualified": false,
+  "field_range_qualified": false,
+  "energy_or_eirp_measured": false
+}

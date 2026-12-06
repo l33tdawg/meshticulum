@@ -1,6 +1,6 @@
 # Host phase timings
 
-Available in Python package `1.0.0a5` and the Alpha.5 checkout examples;
+Available in Python package `1.0.0a6` and the Alpha.6 checkout examples;
 the original host timing feature remains available in earlier releases.
 The [release record](RELEASE_READINESS.md) identifies the tested artifacts;
 the [journal profile](../benchmarks/2026-10-30-host-journal/README.md) covers
