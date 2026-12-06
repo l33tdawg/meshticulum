@@ -2,6 +2,8 @@
 
 from .config import OverlayConfig, load as load_config, write as write_config
 from .icmp import EchoDatagram, echo_reply, echo_request, parse_echo
+from .link import FabricPacketLink
+from .linux import configure_linux_tun
 from .packet import (
     MAX_ROUTED_PACKET_BYTES,
     RoutedPacket,
@@ -14,13 +16,17 @@ from .router import (
     RoutingResult,
 )
 from .routes import RouteTable, RouteType, RoutingEntry
-from .tun import TunPacketAdapter
+from .stream import PacketStream
+from .tun import LinuxTun, TunPacketAdapter
 
 __all__ = [
     "MAX_ROUTED_PACKET_BYTES",
     "EchoDatagram",
+    "FabricPacketLink",
     "LocalTopology",
+    "LinuxTun",
     "OverlayConfig",
+    "PacketStream",
     "PacketDisposition",
     "PacketRouter",
     "RouteTable",
@@ -32,6 +38,7 @@ __all__ = [
     "PingReply",
     "PingTracker",
     "decode_packet",
+    "configure_linux_tun",
     "echo_reply",
     "echo_request",
     "ip_packet_info",

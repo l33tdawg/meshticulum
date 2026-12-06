@@ -90,11 +90,34 @@ The initial source implementation includes:
 - validated node address/static-route config and the `meshticulum-ip` CLI;
 - canonical ICMPv4 and ICMPv6 echo request/reply helpers;
 - bounded ping tracking and an A–B–C `meshticulum-ping` topology diagnostic.
+- explicit non-persistent Linux TUN creation and process-owned cleanup;
+- explicit TUN address/static-route setup;
+- a length-prefixed MRT1 stream adapter over one admitted fabric channel and a
+  direct TUN/radio service example.
 
-The first implementation does not create or configure the Linux TUN interface.
-The host application must create it, configure addresses/routes and hand over a
-separate descriptor. Platform creation, privilege separation and cleanup are
-still beta.2 gates.
+`LinuxTun` now creates one non-persistent Linux TUN owned by the calling
+process. `configure_linux_tun` explicitly assigns the configured host
+addresses and static kernel routes. Closing the descriptor removes the
+non-persistent interface; a crash therefore fails closed instead of leaving a
+detached mesh interface behind.
+
+`FabricPacketLink` carries bounded length-prefixed MRT1 frames over one admitted
+fabric channel. The source example below combines the TUN, router, fabric
+client/server and link adapter:
+
+```sh
+sudo env PYTHONPATH=examples "$BETA2_ROOT/venv/bin/python" \
+  examples/ip_radio_service.py \
+  --config /secure/node.json \
+  --tun-name mtc0 --configure-tun --duration-seconds 30 \
+  ... the same grant/admission/firmware/USB arguments as fabric_service.py
+```
+
+Start the responder first, then the initiator. The process owns the TUN until
+exit and must already have one direct fabric link matching the node config.
+This path is source-implemented; Linux TUN over the physical A/B pair,
+three-node forwarding, route advertisements and recovery still require their
+own acceptance records.
 
 ## Initial limits
 
@@ -139,9 +162,11 @@ proof of the original sender.
 - physical multi-hop tests with retained failures and attempt debt.
 
 The current ping command validates the routing and ICMP implementation over an
-in-process topology. A later link adapter must pump the same `RoutedPacket`
-bytes through the admitted beta.1 radio sessions and attach TUN packets before
-the command can be presented as physical mesh acceptance.
+in-process topology. `FabricPacketLink` is the source path that pumps those
+same `RoutedPacket` bytes through an admitted fabric channel while
+`LinuxTun` attaches complete kernel packets. A physical A–B run and the
+three-node A–B–C routing record are still required before mesh networking is
+presented as accepted.
 
 ## Relationship to beta.1
 

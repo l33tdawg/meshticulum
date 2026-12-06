@@ -9,14 +9,19 @@ import sys
 import pytest
 
 from meshticulum.routing import (
+    FabricPacketLink,
     LocalTopology,
+    PacketStream,
     OverlayConfig,
     PingTracker,
     RoutedPacket,
+    configure_linux_tun,
     echo_reply,
     echo_request,
     parse_echo,
 )
+from meshticulum.routing.packet import RoutedPacket as RoutedPacketClass
+from meshticulum.routing.router import PacketRouter, RouteTable, RoutingLink
 from meshticulum.routing.icmp import MAX_ECHO_PAYLOAD_BYTES
 from meshticulum.transport import TransportError
 
@@ -25,6 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 NODE_A = "61" * 32
 NODE_B = "62" * 32
 NODE_C = "63" * 32
+NODE_A_BYTES = bytes.fromhex(NODE_A)
+NODE_B_BYTES = bytes.fromhex(NODE_B)
 
 
 def topology():
@@ -155,6 +162,26 @@ def test_icmp_rejects_malformed_checksum_and_oversize_payload():
         )
 
 
+def test_packet_stream_preserves_frames_across_arbitrary_fragmentation():
+    stream = PacketStream()
+    first = b"a" * 80
+    second = b"b" * 120
+    encoded = stream.encode(first) + stream.encode(second)
+    decoded = []
+    for byte in encoded:
+        decoded.extend(stream.feed(bytes([byte])))
+    assert decoded == [first, second]
+    assert stream.buffered_bytes == 0
+
+
+def test_packet_stream_refuses_invalid_lengths():
+    stream = PacketStream()
+    with pytest.raises(TransportError, match="invalid_packet_stream_data"):
+        stream.feed(b"")
+    with pytest.raises(TransportError, match="invalid_packet_stream_length"):
+        stream.feed(b"\0\0")
+
+
 @pytest.mark.parametrize(
     ("source", "destination"),
     [
@@ -256,4 +283,85 @@ def test_ping_cli_reports_link_trace(tmp_path):
         {"from": NODE_B, "to": NODE_C, "link_id": "b-c"},
         {"from": NODE_C, "to": NODE_B, "link_id": "c-b"},
         {"from": NODE_B, "to": NODE_A, "link_id": "b-a"},
+    ]
+
+
+def test_fabric_packet_link_carries_framed_mrt1_packets():
+    class Channel:
+        ready = True
+
+        def __init__(self):
+            self.sent = []
+            self.input = bytearray()
+
+        def send(self, value):
+            self.sent.append(value)
+
+        def recv(self):
+            value = bytes(self.input)
+            self.input.clear()
+            return value
+
+    channel = Channel()
+    delivered = []
+    table = RouteTable()
+    table.add_local("fd00::a")
+    router = PacketRouter(NODE_A_BYTES, table, deliver=delivered.append)
+    link = FabricPacketLink(
+        router,
+        channel,
+        link_id="a-b",
+        peer=NODE_B_BYTES,
+    )
+    outgoing = RoutedPacketClass(
+        b"o" * 16,
+        NODE_A_BYTES,
+        echo_request("fd00::a", "fd00::b", identifier=1, sequence=1),
+    )
+    table.add_route("fd00::b/128", "a-b", NODE_B_BYTES)
+    router.send(outgoing.ip_packet, packet_id=b"x" * 16)
+    assert len(channel.sent) == 1
+    assert PacketStream().feed(channel.sent[0]) == [outgoing.__class__(
+        bytes.fromhex("78" * 16),
+        NODE_A_BYTES,
+        outgoing.ip_packet,
+    ).encode()]
+    incoming = RoutedPacketClass(
+        b"i" * 16,
+        NODE_B_BYTES,
+        echo_request("fd00::b", "fd00::a", identifier=1, sequence=2),
+    )
+    channel.input.extend(link.stream.encode(incoming.encode()))
+    assert link.drain() == len(incoming.encode()) + 2
+    assert delivered == [incoming]
+
+
+def test_linux_tun_configuration_builds_bounded_address_and_route_commands(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    config = OverlayConfig(
+        NODE_A_BYTES,
+        ("fd00::a", "10.42.0.1"),
+    ).add_route("fd00::b/128", "a-b", NODE_B_BYTES, metric=3)
+    commands = []
+
+    class Completed:
+        returncode = 0
+
+    def runner(command, **kwargs):
+        commands.append(command)
+        assert kwargs["timeout"] == 10
+        return Completed()
+
+    result = configure_linux_tun(
+        "mtc0",
+        config,
+        ip_command="/usr/bin/ip",
+        runner=runner,
+    )
+    assert result[-1][0] == "-6"
+    assert commands == [
+        ["/usr/bin/ip", "link", "set", "dev", "mtc0", "up"],
+        ["/usr/bin/ip", "-4", "address", "add", "10.42.0.1/32", "dev", "mtc0"],
+        ["/usr/bin/ip", "-6", "address", "add", "fd00::a/128", "dev", "mtc0"],
+        ["/usr/bin/ip", "-6", "route", "add", "fd00::b/128", "dev", "mtc0", "metric", "3"],
     ]
