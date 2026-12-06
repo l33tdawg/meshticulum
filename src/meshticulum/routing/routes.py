@@ -60,6 +60,19 @@ class RouteTable:
     def __init__(self):
         self._entries = {}
 
+    def entries(self):
+        """Return an immutable snapshot of the configured routing entries."""
+        return tuple(self._entries.values())
+
+    def link_entries(self, prefix):
+        """Return all link routes for one exact prefix."""
+        prefix = ipaddress.ip_network(prefix, strict=False)
+        return tuple(
+            entry
+            for entry in self._entries.values()
+            if entry.prefix == prefix and entry.kind is RouteType.LINK
+        )
+
     def add_local(self, address):
         address = ipaddress.ip_address(address)
         entry = RoutingEntry(

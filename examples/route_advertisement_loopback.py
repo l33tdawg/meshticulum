@@ -8,6 +8,7 @@ from meshticulum.routing import (
     AdvertisedRoute,
     LocalTopology,
     RouteAdvertisement,
+    RouteAdvertiser,
     RouteLearner,
 )
 
@@ -76,13 +77,26 @@ def main():
         link_id="b-c",
         next_hop=NODE_C,
     )
+    b_advertise = RouteAdvertiser(
+        NODE_B,
+        topology.routers[NODE_B].routes,
+        b_learn,
+    )
     a_learn.accept(
-        advert(NODE_B, 1, [C]),
+        RouteAdvertisement.decode(b_advertise.advertisement(
+            link_id="b-a",
+            peer=NODE_A,
+            hold_ms=30000,
+        ).encode()),
         link_id="a-b",
         next_hop=NODE_B,
     )
     c_learn.accept(
-        advert(NODE_B, 1, [A]),
+        RouteAdvertisement.decode(b_advertise.advertisement(
+            link_id="b-c",
+            peer=NODE_C,
+            hold_ms=30000,
+        ).encode()),
         link_id="c-b",
         next_hop=NODE_B,
     )
@@ -92,7 +106,11 @@ def main():
 
     b_learn.withdraw(link_id="b-c", next_hop=NODE_C)
     a_learn.accept(
-        advert(NODE_B, 2, [A]),
+        RouteAdvertisement.decode(b_advertise.advertisement(
+            link_id="b-a",
+            peer=NODE_A,
+            hold_ms=30000,
+        ).encode()),
         link_id="a-b",
         next_hop=NODE_B,
     )

@@ -11,6 +11,9 @@ import pytest
 from meshticulum.routing import (
     AdvertisedRoute,
     RouteAdvertisement,
+    RouteAdvertisementLink,
+    RouteAdvertisementStream,
+    RouteAdvertiser,
     RouteLearner,
     RouteTable,
 )
@@ -87,6 +90,104 @@ def test_route_learner_expires_without_removing_a_replacement():
     assert table.resolve("fd00:c::1").link_id == "b-a"
 
 
+def test_route_learner_never_replaces_operator_pinned_route():
+    table = RouteTable()
+    table.add_route("fd00:c::/48", "operator", NODE_A, metric=0)
+    learner = RouteLearner(table, clock_ms=lambda: 1000)
+    installed = learner.accept(
+        advertisement(1),
+        link_id="b-c",
+        next_hop=NODE_C,
+    )
+    assert installed == 1
+    assert table.resolve("fd00:c::1").link_id == "operator"
+    assert table.resolve("10.30.0.1").link_id == "b-c"
+
+
+def test_route_advertiser_applies_split_horizon_and_metric():
+    table = RouteTable()
+    table.add_local("fd00::b")
+    table.add_route("fd00::a/128", "b-a", NODE_A, metric=2)
+    learner = RouteLearner(table, clock_ms=lambda: 1000)
+    learner.accept(
+        RouteAdvertisement(
+            NODE_C,
+            1,
+            30000,
+            (AdvertisedRoute(ipaddress.ip_network("fd00::c/128"), 4),),
+        ),
+        link_id="b-c",
+        next_hop=NODE_C,
+    )
+    advertiser = RouteAdvertiser(NODE_B, table, learner)
+    value = advertiser.advertisement(
+        link_id="b-a",
+        peer=NODE_A,
+        hold_ms=30000,
+    )
+    metrics = {str(route.prefix): route.metric for route in value.routes}
+    assert metrics == {
+        "fd00::b/128": 0,
+        "fd00::c/128": 5,
+    }
+    assert value.sequence == 1
+    withdrawal = advertiser.withdrawal(hold_ms=30000)
+    assert withdrawal.sequence == 2 and withdrawal.routes == ()
+
+
+def test_route_advertisement_stream_accepts_split_order_preserving_frames():
+    stream = RouteAdvertisementStream()
+    first = advertisement(1)
+    second = advertisement(2)
+    encoded = stream.encode(first) + stream.encode(second)
+    assert stream.feed(encoded[:7]) == ()
+    decoded = (
+        *stream.feed(encoded[7:19]),
+        *stream.feed(encoded[19:]),
+    )
+    assert list(decoded) == [first, second]
+    stream.assert_closed()
+
+
+def test_route_advertisement_link_sends_and_learns_exact_peer_routes():
+    class Channel:
+        ready = True
+
+        def __init__(self):
+            self.sent = []
+            self.pending = bytearray()
+
+        @property
+        def buffered_receive_bytes(self):
+            return len(self.pending)
+
+        def send(self, data):
+            self.sent.append(data)
+
+        def recv(self):
+            value = bytes(self.pending)
+            self.pending.clear()
+            return value
+
+    table = RouteTable()
+    learner = RouteLearner(table, clock_ms=lambda: 1000)
+    channel = Channel()
+    link = RouteAdvertisementLink(
+        channel,
+        learner,
+        link_id="b-c",
+        peer=NODE_C,
+    )
+    link.send(advertisement(1))
+    assert len(channel.sent) == 1
+    channel.pending.extend(channel.sent[0])
+    assert link.drain() == len(channel.sent[0])
+    assert link.received_advertisements == 1
+    assert link.installed_routes == 2
+    assert table.resolve("fd00:c::1").link_id == "b-c"
+    link.assert_closed()
+
+
 def test_route_advertisement_loopback_propagates_and_withdraws():
     result = subprocess.run(
         [sys.executable, "examples/route_advertisement_loopback.py"],
@@ -100,4 +201,11 @@ def test_route_advertisement_loopback_propagates_and_withdraws():
     value = json.loads(result.stdout)
     assert value["ping_reply_bytes"] == 14
     assert value["withdrawn"] is True
-    assert value["learned_before_withdrawal"][0]["prefix"] == "fd00::c/128"
+    learned = {
+        row["prefix"]: row["metric"]
+        for row in value["learned_before_withdrawal"]
+    }
+    assert learned == {
+        "fd00::b/128": 0,
+        "fd00::c/128": 1,
+    }

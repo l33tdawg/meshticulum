@@ -59,7 +59,9 @@ def load(path):
         and REQUIRED <= set(value)
         and set(value) - REQUIRED <= {"routed_packets", "close_requested",
                                       "channel_closed", "transport_complete",
-                                      "close_outcome"},
+                                      "close_outcome", "tun_mtu",
+                                      "route_channel_closed",
+                                      "route_advertisements"},
         "invalid_ip_radio_acceptance_record",
     )
     require(
@@ -126,6 +128,26 @@ def load(path):
         and type(value["fabric_service"]) is str,
         "invalid_ip_radio_names",
     )
+    if "tun_mtu" in value:
+        require(
+            type(value["tun_mtu"]) is int
+            and 1280 <= value["tun_mtu"] <= 1500,
+            "invalid_ip_radio_mtu",
+        )
+    advertisements = value.get("route_advertisements")
+    if advertisements is not None:
+        require(
+            type(advertisements) is dict
+            and advertisements.get("content_type")
+            == "application/vnd.meshticulum.mrta"
+            and type(advertisements.get("service")) is str
+            and type(advertisements.get("sent")) is int
+            and advertisements["sent"] > 0
+            and type(advertisements.get("link")) is dict
+            and type(advertisements.get("learned")) is list
+            and value.get("route_channel_closed") is True,
+            "invalid_ip_radio_route_advertisements",
+        )
     return value
 
 
@@ -154,6 +176,22 @@ def verify(initiator, responder):
     ):
         require(initiator[name] == responder[name],
                 "ip_radio_endpoint_mismatch_" + name)
+    require(
+        initiator.get("tun_mtu") == responder.get("tun_mtu"),
+        "ip_radio_endpoint_mismatch_tun_mtu",
+    )
+    initiator_routes = initiator.get("route_advertisements")
+    responder_routes = responder.get("route_advertisements")
+    require(
+        (initiator_routes is None) == (responder_routes is None),
+        "ip_radio_route_mode_mismatch",
+    )
+    if initiator_routes is not None:
+        require(
+            initiator_routes["service"] == responder_routes["service"]
+            and initiator_routes["content_type"] == responder_routes["content_type"],
+            "ip_radio_route_service_mismatch",
+        )
     require(
         initiator["packets_sent_to_fabric"] == responder["packets_received_from_fabric"]
         and responder["packets_sent_to_fabric"] == initiator["packets_received_from_fabric"],
@@ -184,7 +222,25 @@ def verify(initiator, responder):
         "session_id": initiator["session_id"],
         "generation": initiator["generation"],
         "tun_name": initiator["tun_name"],
+        "tun_mtu": initiator.get("tun_mtu"),
         "link_id": initiator["link_id"],
+        "dynamic_routes": initiator_routes is not None,
+        "route_advertisements": (
+            None
+            if initiator_routes is None
+            else {
+                "initiator": {
+                    "sent": initiator_routes["sent"],
+                    "received": initiator_routes["link"]["received_advertisements"],
+                    "learned_routes": len(initiator_routes["learned"]),
+                },
+                "responder": {
+                    "sent": responder_routes["sent"],
+                    "received": responder_routes["link"]["received_advertisements"],
+                    "learned_routes": len(responder_routes["learned"]),
+                },
+            }
+        ),
         "packet_counts": {
             "initiator_to_responder": initiator["packets_sent_to_fabric"],
             "responder_to_initiator": responder["packets_sent_to_fabric"],

@@ -395,8 +395,21 @@ def test_linux_tun_configuration_builds_bounded_address_and_route_commands(tmp_p
     )
     assert result[-1][0] == "-6"
     assert commands == [
-        ["/usr/bin/ip", "link", "set", "dev", "mtc0", "up"],
+        ["/usr/bin/ip", "link", "set", "dev", "mtc0", "mtu", "1500", "up"],
         ["/usr/bin/ip", "-4", "address", "add", "10.42.0.1/32", "dev", "mtc0"],
         ["/usr/bin/ip", "-6", "address", "add", "fd00::a/128", "dev", "mtc0"],
         ["/usr/bin/ip", "-6", "route", "add", "fd00::b/128", "dev", "mtc0", "metric", "3"],
     ]
+
+
+def test_linux_tun_configuration_refuses_unsafe_mtu(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    config = OverlayConfig(NODE_A_BYTES, ("fd00::a",))
+    with pytest.raises(TransportError, match="invalid_linux_tun_mtu"):
+        configure_linux_tun(
+            "mtc0",
+            config,
+            mtu=1501,
+            ip_command="/usr/bin/ip",
+            runner=lambda *args, **kwargs: None,
+        )

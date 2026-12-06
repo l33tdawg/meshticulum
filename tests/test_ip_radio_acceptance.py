@@ -97,3 +97,29 @@ def test_direct_tun_pair_rejects_packet_accounting_mismatch():
     responder["packets_received_from_fabric"] += 1
     with pytest.raises(SystemExit, match="ip_radio_packet_exchange_mismatch"):
         verify(initiator, responder)
+
+
+def test_dynamic_route_pair_records_safe_mtu_and_message_counts(tmp_path):
+    initiator, responder = records()
+    for record, sent, received in (
+        (initiator, 3, 2),
+        (responder, 2, 3),
+    ):
+        record["tun_mtu"] = 1280
+        record["route_channel_closed"] = True
+        record["route_advertisements"] = {
+            "content_type": "application/vnd.meshticulum.mrta",
+            "service": "mrta",
+            "sent": sent,
+            "link": {"received_advertisements": received},
+            "learned": [{"prefix": "fd00::a/128"}],
+        }
+    paths = []
+    for name, value in (("i.json", initiator), ("r.json", responder)):
+        path = tmp_path / name
+        path.write_text(json.dumps(value))
+        paths.append(path)
+    receipt = verify(load(paths[0]), load(paths[1]))
+    assert receipt["tun_mtu"] == 1280
+    assert receipt["dynamic_routes"] is True
+    assert receipt["route_advertisements"]["initiator"]["sent"] == 3

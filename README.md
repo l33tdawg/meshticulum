@@ -6,10 +6,12 @@
 
 A [SAGE Foundation](https://sage-foundation.net/) project, created and maintained by [Dhillon Andrew Kannabhiran (@l33tdawg)](https://github.com/l33tdawg). Part of the broader [SAGE project](https://github.com/l33tdawg/sage/).
 
-**Beta.1 transport candidate (`1.0.0b1`, unreleased).** See
-[MTP1 application transport](docs/BETA1_TRANSPORT.md) and the
-[MFP1 connection fabric](docs/FABRIC.md) for named services, multiplexed
-ordered channels and the APIs needed for messaging and HTTP-style protocols.
+**Beta.2 routed-mesh candidate.** See the
+[IPv4/IPv6 TUN routing layer](docs/BETA2_IP_ROUTING.md) for address and route
+management, kernel ping, authenticated packet forwarding and Linux TUN
+integration. The published
+[beta.1 transport](docs/BETA1_TRANSPORT.md) and
+[MFP1 connection fabric](docs/FABRIC.md) remain the direct two-node baseline.
 See the [shipping plan](docs/SHIPPING.md) for the January release critical
 path and [release readiness](docs/RELEASE_READINESS.md) for the published
 alpha.6 and remaining qualification. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).
@@ -114,12 +116,13 @@ flow-control windows, half-close and reset over that session. Applications can
 implement messaging or HTTP/1.x-style services without touching radio frames.
 MFP1 is an application fabric, not transparent IP routing.
 
-Beta.2 work is tracked separately in the
-[IP routing design](docs/BETA2_IP_ROUTING.md). It adds longest-prefix IPv4/IPv6
-packet routing, IP hop-limit handling, duplicate suppression, node address and
-static-route configuration, canonical ICMP ping diagnostics and a planned TUN
-boundary above the beta.1 links. Run `python examples/ip_routing_loopback.py`
-or the `meshticulum-ping` topology command from that source tree.
+Beta.2 adds longest-prefix IPv4/IPv6 packet routing, hop-limit handling,
+duplicate suppression, node address and route management, canonical ICMP ping
+diagnostics, a Linux TUN boundary and bounded dynamic route advertisements
+above the beta.1 links. Run `python examples/ip_routing_loopback.py`,
+`python examples/route_advertisement_loopback.py` or the `meshticulum-ping`
+topology command from that source tree. Physical multi-hop acceptance remains
+open.
 
 ## SAGE project family
 

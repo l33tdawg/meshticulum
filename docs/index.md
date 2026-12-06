@@ -1,6 +1,6 @@
 # Meshticulum documentation
 
-Meshticulum brings bounded radio transfers, authenticated service boundaries and verified resources into a system intended to span LoRa and IP. The source tree now contains an unreleased **beta.1 application transport** with MTP1 request/reply messages, sequential radio sessions and the MFP1 connection fabric for named, multiplexed service channels. The latest published artifact is [alpha.6 r2](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2), including the authenticated fast-turn implementation and two independent 64 KiB results at **4,003.905** and **4,059.722 useful B/s**. Start with the [beta.1 transport guide](BETA1_TRANSPORT.md) or [connection fabric](FABRIC.md), or the [SDK installation guide](SDK_GUIDE.md#install-the-alpha-or-checkout) for the published alpha.
+Meshticulum brings bounded radio transfers, authenticated service boundaries and verified resources into a system intended to span LoRa and IP. The source tree now carries the **beta.2 routed-mesh candidate**, adding IPv4/IPv6 TUN routing and dynamic route controls above the published beta.1 MTP1/MFP1 fabric. The latest published transport artifact is [beta.1](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-beta.1); the latest published performance release remains [alpha.6 r2](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2). Start with the [beta.2 IP routing guide](BETA2_IP_ROUTING.md), [beta.1 transport guide](BETA1_TRANSPORT.md) or [connection fabric](FABRIC.md).
 
 ## Understand the project
 

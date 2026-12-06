@@ -20,9 +20,9 @@ An application should be able to:
 6. preserve explicit link ownership, expiry, replay, attempt accounting and
    hop limits across every packet.
 
-Beta.2 will not call this production networking until multi-hop loss, route
-recovery, fragmentation, MTU, loop handling, TUN lifecycle, privacy and
-physical multi-node acceptance close.
+Beta.2 does not call this production networking until multi-hop loss, route
+recovery, loop handling, TUN lifecycle, privacy and physical multi-node
+acceptance close.
 
 ## Packet path
 
@@ -111,11 +111,11 @@ The initial source implementation includes:
 - learned-route replacement, explicit withdrawal and expiry, restricted to the
   exact authenticated direct next hop;
 
-`LinuxTun` now creates one non-persistent Linux TUN owned by the calling
-process. `configure_linux_tun` explicitly assigns the configured host
-addresses and static kernel routes. Closing the descriptor removes the
-non-persistent interface; a crash therefore fails closed instead of leaving a
-detached mesh interface behind.
+`LinuxTun` creates one non-persistent Linux TUN owned by the calling process.
+`configure_linux_tun` explicitly assigns a 1280-1500 byte interface MTU, the
+configured host addresses and static kernel routes. Closing the descriptor
+removes the non-persistent interface; a crash therefore fails closed instead
+of leaving a detached mesh interface behind.
 
 `FabricPacketLink` carries bounded length-prefixed MRT1 frames over one admitted
 fabric channel. The source example below combines the TUN, router, fabric
@@ -125,15 +125,21 @@ client/server and link adapter:
 sudo env PYTHONPATH=examples "$BETA2_ROOT/venv/bin/python" \
   examples/ip_radio_service.py \
   --config /secure/node.json \
-  --tun-name mtc0 --configure-tun --duration-seconds 30 \
+  --tun-name mtc0 --configure-tun --mtu 1500 \
+  --link-id a-b --dynamic-routes --duration-seconds 30 \
   ... the same grant/admission/firmware/USB arguments as fabric_service.py
 ```
 
 Start the responder first, then the initiator. The process owns the TUN until
-exit and must already have one direct fabric link matching the node config.
-This path is source-implemented; Linux TUN over the physical A/B pair,
-three-node forwarding, route advertisements and recovery still require their
-own acceptance records.
+exit and must already have one direct fabric link matching the node config. The
+optional dynamic control opens a second `mrta` fabric channel on the same
+admitted session. Both endpoints must select `--dynamic-routes` for a run. The
+initiator can omit a static route to the responder and learn it from the
+neighbour advertisement; an explicit operator-pinned route always wins.
+
+The direct Linux TUN path has passed physical A/B kernel IPv4 and IPv6 ping,
+TCP/HTTP traffic and clean teardown. Three-node forwarding and physical route
+withdrawal/recovery still require their own acceptance records.
 
 After both processes exit, verify their JSON records:
 
@@ -147,10 +153,12 @@ The verifier requires closed channels, complete transports, clean endpoint
 cleanup, non-fenced positive attempt journals, matching sessions/profile/TUN
 configuration and crossed packet-accounting equality in both directions.
 
-The route-control core can now replace or withdraw learned prefixes from one
-authenticated neighbor without editing the static config. The periodic
-advertisement daemon, route convergence policy and physical withdrawal test
-remain beta.2 work.
+The route-control core can replace or withdraw learned prefixes from one
+authenticated neighbor without editing the static config. The live service
+sends bounded advertisements from a separate ordered fabric channel, expires
+silent routes, applies split horizon, and refuses to let a neighbour replace a
+statically pinned route. Physical multi-hop withdrawal and recovery remain
+open.
 
 Exercise advertisement propagation and withdrawal without hardware:
 
@@ -167,15 +175,19 @@ route.
 - one complete IP packet per routed envelope;
 - maximum IP packet size: 1500 bytes;
 - maximum envelope size: 1558 bytes;
+- explicit Linux TUN MTU: 1280-1500 bytes;
 - static route installation;
 - unicast destination prefixes only;
-- no IP fragmentation/reassembly in this first increment;
+- no IP fragmentation/reassembly in this first increment; applications and
+  the kernel must stay within the explicit TUN MTU;
 - direct-neighbour link IDs from the beta.1 authenticated fabric;
 - duplicate cache of at most 4,096 packet identities for 60 seconds;
 - no transparent relay confidentiality.
 
-IPv6 links should use an interface MTU of 1280 or less after the TUN adapter is
-introduced. IPv4 PMTU and optional fragmentation remain beta.2 gates.
+The service defaults to a 1500-byte TUN MTU, which fits the complete MRT1
+envelope limit exactly. A 1280-byte MTU is available for conservative IPv6 or
+field profiles. Oversize TUN input and oversize MRT1 data fail closed. ICMP
+Path MTU discovery and optional fragmentation/reassembly remain future work.
 
 ## Security
 
@@ -191,27 +203,27 @@ proof of the original sender.
 
 ## Required beta.2 acceptance
 
-- three-node A-B-C routing in both directions;
-- direct A/B IPv4 and IPv6 kernel ping;
-- direct A/B TCP and HTTP-style application traffic;
+- three-node A-B-C routing in both directions **open**;
+- direct A/B IPv4 and IPv6 kernel ping **passed**;
+- direct A/B TCP and HTTP-style application traffic **passed**;
 - TUN packets entering from ordinary applications;
 - IPv4 and IPv6 address assignment;
 - at least two independent TCP connections over routed packets;
 - concurrent messaging and HTTP-style traffic;
 - duplicate, route-loop, hop-limit and no-route refusal;
-- route withdrawal and recovery;
-- packet loss, disconnect and restart handling;
-- bounded reassembly/MTU behavior;
+- physical route withdrawal and recovery **open**;
+- packet loss, disconnect and restart handling **open**;
+- bounded MTU behavior **source-tested; physical dynamic-route run required**;
 - exact endpoint firmware and link records;
 - clean TUN, worker, journal and grant teardown;
-- physical multi-hop tests with retained failures and attempt debt.
+- physical multi-hop tests with retained failures and attempt debt **open**.
 
 The current ping command validates the routing and ICMP implementation over an
-in-process topology. `FabricPacketLink` is the source path that pumps those
-same `RoutedPacket` bytes through an admitted fabric channel while
-`LinuxTun` attaches complete kernel packets. A physical A–B run and the
-three-node A–B–C routing record are still required before mesh networking is
-presented as accepted.
+in-process topology and can target the live kernel TUN. `FabricPacketLink`
+pumps the same `RoutedPacket` bytes through an admitted fabric channel while
+`LinuxTun` attaches complete kernel packets. The physical A–B record is
+retained; the three-node A–B–C routing record remains required before the
+multi-hop fabric is presented as accepted.
 
 ## Relationship to beta.1
 
