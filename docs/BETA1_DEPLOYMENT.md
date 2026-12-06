@@ -46,10 +46,13 @@ acceptance in steps 4 through 10.
 Use Python 3.11 or later on each Linux endpoint:
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install /secure/meshticulum-1.0.0b1-py3-none-any.whl
-tar -xzf /secure/meshticulum-1.0.0b1.tar.gz
-cd meshticulum-1.0.0b1
+export BETA_ROOT="$HOME/meshticulum-beta1"
+install -d -m 700 "$BETA_ROOT"
+python3 -m venv "$BETA_ROOT/venv"
+"$BETA_ROOT/venv/bin/python" -m pip install \
+  /secure/meshticulum-1.0.0b1-py3-none-any.whl
+tar -xzf /secure/meshticulum-1.0.0b1.tar.gz -C "$BETA_ROOT"
+cd "$BETA_ROOT/meshticulum-1.0.0b1"
 ```
 
 The hardware examples are checkout files, not installed console commands.
@@ -58,7 +61,7 @@ Keep the source archive and release commit with the endpoint evidence.
 Run the no-hardware control first:
 
 ```sh
-PYTHONPATH=src:examples .venv/bin/python \
+PYTHONPATH=src:examples "$BETA_ROOT/venv/bin/python" \
   examples/message_service_loopback.py
 ```
 
@@ -74,7 +77,7 @@ Create the compact firmware identity used by the hardware example:
 
 ```sh
 mkdir -m 700 firmware-identity
-PYTHONPATH=src:examples .venv/bin/python examples/radio_file.py \
+PYTHONPATH=src:examples "$BETA_ROOT/venv/bin/python" examples/radio_file.py \
   firmware-identity \
   --firmware-source /secure/build/SOURCE.json \
   --firmware-source-sha256 "$SOURCE_SHA256" \
@@ -114,11 +117,15 @@ Copy and review them for the actual country, antenna, power and waveform. Make
 the working files owner-private:
 
 ```sh
-install -m 600 examples/beta1/radio-profile-sf5-bw500.json \
-  /secure/handoff/radio-profile.json
-install -m 600 examples/beta1/admission-sf5-bw500-my.json \
-  /secure/handoff/admission.json
-sha256sum /secure/handoff/radio-profile.json /secure/handoff/admission.json
+sudo install -d -o root -g root -m 700 "$BETA_ROOT/handoff"
+sudo install -o root -g root -m 600 \
+  examples/beta1/radio-profile-sf5-bw500.json \
+  "$BETA_ROOT/handoff/radio-profile.json"
+sudo install -o root -g root -m 600 \
+  examples/beta1/admission-sf5-bw500-my.json \
+  "$BETA_ROOT/handoff/admission.json"
+sudo sha256sum "$BETA_ROOT/handoff/radio-profile.json" \
+  "$BETA_ROOT/handoff/admission.json"
 ```
 
 `--antenna-confirmed` is an operator assertion, not a program check. Use it only
@@ -135,9 +142,8 @@ cat /proc/sys/kernel/random/boot_id
 Create one output directory under an owner-private parent:
 
 ```sh
-mkdir -m 700 /secure/handoff
-meshticulum-transport-provision create \
-  --output /secure/handoff/beta1-pair-20261206 \
+sudo "$BETA_ROOT/venv/bin/meshticulum-transport-provision" create \
+  --output "$BETA_ROOT/handoff/beta1-pair-20261206" \
   --initiator-unit beta-node-a \
   --responder-unit beta-node-b \
   --initiator-chain ehn-private \
@@ -146,7 +152,7 @@ meshticulum-transport-provision create \
   --responder-agent "$NODE_B_AGENT_ID" \
   --initiator-boot-id "$NODE_A_BOOT_ID" \
   --responder-boot-id "$NODE_B_BOOT_ID" \
-  --profile-json /secure/handoff/radio-profile.json \
+  --profile-json "$BETA_ROOT/handoff/radio-profile.json" \
   --country MY \
   --antenna-confirmed \
   --duration-seconds 600 \
@@ -160,13 +166,33 @@ Move only `initiator/` to node A and only `responder/` to node B. Verify each
 side before use:
 
 ```sh
-stat -c '%a %U %n' grant.json secret.bin active
-sha256sum grant.json
-meshticulum-transport-provision inspect --directory .
+sudo stat -c '%a %U %n' grant.json secret.bin active
+sudo sha256sum grant.json
+sudo "$BETA_ROOT/venv/bin/meshticulum-transport-provision" inspect \
+  --directory .
 ```
 
 The local `grant.json` hash must match `PROVISIONING.json`. Do not copy both
 complete endpoint directories to one appliance. Do not reuse a consumed grant.
+The grant directory and all three files must be owned by the account that runs
+`message_service.py`. The examples use `sudo` for the radio device, so install
+the endpoint directory root-owned with mode `0700` and its files mode `0600`.
+
+Install the shared admission and the endpoint's compact firmware identity into
+the root-private state directory on each appliance only:
+
+```sh
+sudo install -d -o root -g root -m 700 \
+  /secure/node /secure/node/firmware-identity
+sudo install -o root -g root -m 600 \
+  /secure/handoff/admission.json /secure/node/admission.json
+sudo install -o root -g root -m 600 \
+  /secure/firmware-identity/identity.json \
+  /secure/node/firmware-identity/identity.json
+```
+
+Use the exact firmware identity produced from that endpoint's recorded build.
+Do not copy one endpoint's image identity to the other endpoint.
 
 ## 6. Start responder, then initiator
 
@@ -174,10 +200,19 @@ Create the request and response bodies in the private state directory. The
 included `examples/beta1/request.json` and `response.json` are safe offline
 examples.
 
+Create a user-private evidence directory for the commands' JSON stdout. The
+received request and response bodies are published separately by the root-run
+service under its private state directory.
+
+```sh
+install -d -m 700 "$BETA_ROOT/evidence"
+```
+
 Responder:
 
 ```sh
-sudo PYTHONPATH=src:examples .venv/bin/python examples/message_service.py \
+sudo env PYTHONPATH=src:examples "$BETA_ROOT/venv/bin/python" \
+  examples/message_service.py \
   --grant-directory /secure/node/responder \
   --grant-sha256 "$RESPONDER_GRANT_SHA256" \
   --admission /secure/node/admission.json \
@@ -188,13 +223,14 @@ sudo PYTHONPATH=src:examples .venv/bin/python examples/message_service.py \
   --device /dev/serial/by-id/... --usb-serial "$NODE_B_USB_SERIAL" \
   --response /secure/node/response.json \
   --request-output /secure/node/received-request.json \
-  > /secure/node/responder-result.json
+  > "$BETA_ROOT/evidence/responder-result.json"
 ```
 
 Initiator:
 
 ```sh
-sudo PYTHONPATH=src:examples .venv/bin/python examples/message_service.py \
+sudo env PYTHONPATH=src:examples "$BETA_ROOT/venv/bin/python" \
+  examples/message_service.py \
   --grant-directory /secure/node/initiator \
   --grant-sha256 "$INITIATOR_GRANT_SHA256" \
   --admission /secure/node/admission.json \
@@ -205,7 +241,7 @@ sudo PYTHONPATH=src:examples .venv/bin/python examples/message_service.py \
   --device /dev/serial/by-id/... --usb-serial "$NODE_A_USB_SERIAL" \
   --request /secure/node/request.json \
   --response-output /secure/node/received-response.json \
-  > /secure/node/initiator-result.json
+  > "$BETA_ROOT/evidence/initiator-result.json"
 ```
 
 For the HAT initiator, use `--interface hat` and the reviewed `--hat-spi-hz`
@@ -216,11 +252,11 @@ original window.
 ## 7. Verify the exchange
 
 ```sh
-PYTHONPATH=src .venv/bin/python tools/verify_transport_acceptance.py \
-  /secure/node/initiator-result.json \
-  /secure/node/responder-result.json \
+"$BETA_ROOT/venv/bin/python" tools/verify_transport_acceptance.py \
+  "$BETA_ROOT/evidence/initiator-result.json" \
+  "$BETA_ROOT/evidence/responder-result.json" \
   --source-commit "$MESHTICULUM_COMMIT" \
-  --output /secure/node/acceptance.json
+  --output "$BETA_ROOT/evidence/acceptance.json"
 ```
 
 Retain both raw endpoint results, the response/request bodies and the acceptance
@@ -239,8 +275,10 @@ Use fresh grants for these checks; never edit a consumed plan:
 Revoke retired endpoint grants without deleting their evidence:
 
 ```sh
-meshticulum-transport-provision revoke --directory /secure/node/initiator
-meshticulum-transport-provision revoke --directory /secure/node/responder
+sudo "$BETA_ROOT/venv/bin/meshticulum-transport-provision" revoke \
+  --directory /secure/node/initiator
+sudo "$BETA_ROOT/venv/bin/meshticulum-transport-provision" revoke \
+  --directory /secure/node/responder
 ```
 
 ## Current beta boundaries

@@ -25,7 +25,8 @@ Write the shared radio profile as a private JSON object. Use mode `0600` or
 `0400`, owner-only:
 
 ```sh
-chmod 600 radio-profile.json
+sudo chown root:root radio-profile.json
+sudo chmod 600 radio-profile.json
 ```
 
 For LoRa, the object contains the existing seven `RadioProfile` fields. For
@@ -35,8 +36,13 @@ profile before any grant is published.
 
 ## Create both endpoints
 
+Use the provisioning executable from the same virtual environment that will
+run the endpoint, and run it under the endpoint's effective account. The USB
+and HAT example below runs as root, so this example uses the root-owned profile
+and `sudo`:
+
 ```sh
-meshticulum-transport-provision create \
+sudo /path/to/meshticulum-venv/bin/meshticulum-transport-provision create \
   --output /secure/handoff/ehn-pair-20261203 \
   --initiator-unit ehn-a \
   --responder-unit ehn-b \
@@ -79,6 +85,12 @@ The directory must be created under an owner-private parent. Both
 `secret.bin` files contain the same fresh 32-byte pairwise secret. The secret
 is not printed and is not included in `PROVISIONING.json`.
 
+Provision as the same effective account that will run the endpoint. The public
+radio example needs `sudo` for the device, so its private profile, grant
+directory and grant files must be root-owned with no group or other access.
+If the endpoint runs under a dedicated non-root device owner instead, use that
+same account for provisioning and runtime.
+
 The command writes a staging directory and renames it into place only after all
 files fsync. On failure it removes only its newly created staging directory.
 
@@ -88,12 +100,25 @@ Move the initiator directory only to the initiator machine and the responder
 directory only to the responder machine through a protected management
 channel. Do not send both directories to one completed appliance.
 
+After transfer, install the receiving directory for the runtime owner. For the
+root-run USB/HAT example:
+
+```sh
+sudo chown -R root:root /secure/node/responder
+sudo chmod 700 /secure/node/responder
+sudo chmod 600 \
+  /secure/node/responder/grant.json \
+  /secure/node/responder/secret.bin \
+  /secure/node/responder/active
+```
+
 Before starting the message service, verify on each host:
 
 ```sh
-stat -c '%a %U %n' grant.json secret.bin active
-sha256sum grant.json
-meshticulum-transport-provision inspect --directory .
+sudo stat -c '%a %U %n' grant.json secret.bin active
+sudo sha256sum grant.json
+sudo /path/to/meshticulum-venv/bin/meshticulum-transport-provision inspect \
+  --directory .
 ```
 
 The `grant.json` hash must match the corresponding hash in
@@ -109,12 +134,12 @@ Start the responder first, then the initiator:
 
 ```sh
 # Responder
-python examples/message_service.py \
+sudo /path/to/meshticulum-venv/bin/python examples/message_service.py \
   --grant-directory ./responder --grant-sha256 "$RESPONDER_GRANT_SHA256" \
   --response response.json --request-output received-request.json ...
 
 # Initiator
-python examples/message_service.py \
+sudo /path/to/meshticulum-venv/bin/python examples/message_service.py \
   --grant-directory ./initiator --grant-sha256 "$INITIATOR_GRANT_SHA256" \
   --request request.json --response-output received-response.json ...
 ```
@@ -127,7 +152,8 @@ arguments, radio ownership and delivery boundaries.
 Retire one endpoint grant without deleting its evidence:
 
 ```sh
-meshticulum-transport-provision revoke --directory ./initiator
+sudo /path/to/meshticulum-venv/bin/meshticulum-transport-provision revoke \
+  --directory ./initiator
 ```
 
 The command takes the grant's exclusive lock, changes `active` to
