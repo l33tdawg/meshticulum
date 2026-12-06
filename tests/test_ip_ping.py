@@ -294,10 +294,15 @@ def test_fabric_packet_link_carries_framed_mrt1_packets():
             self.sent = []
             self.input = bytearray()
 
+        @property
+        def buffered_receive_bytes(self):
+            return len(self.input)
+
         def send(self, value):
             self.sent.append(value)
 
         def recv(self):
+            assert self.input
             value = bytes(self.input)
             self.input.clear()
             return value
@@ -334,6 +339,7 @@ def test_fabric_packet_link_carries_framed_mrt1_packets():
     channel.input.extend(link.stream.encode(incoming.encode()))
     assert link.drain() == len(incoming.encode()) + 2
     assert delivered == [incoming]
+    assert link.drain() == 0
 
 
 def test_linux_tun_configuration_builds_bounded_address_and_route_commands(tmp_path, monkeypatch):

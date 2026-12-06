@@ -40,12 +40,12 @@ class FabricPacketLink:
 
     def drain(self):
         count = 0
-        while True:
+        while self.channel.buffered_receive_bytes:
             data = self.channel.recv()
-            if not data:
-                return count
+            require(bool(data), "packet_link_empty_receive")
             self.receive(data)
             count += len(data)
+        return count
 
     def assert_closed(self):
         require(self.stream.buffered_bytes == 0, "packet_link_partial_frame")
