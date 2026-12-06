@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import tempfile
 
 from meshticulum.transport.errors import require
 
@@ -228,9 +229,25 @@ def write(path, config, *, replace_existing=False):
     info = parent.lstat()
     require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid(),
             "unsafe_routed_mesh_config_parent")
-    flags = os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC
-    flags |= os.O_TRUNC if replace_existing else os.O_EXCL
-    descriptor = os.open(path, flags, 0o600)
+    temporary = None
+    if replace_existing:
+        current = path.lstat()
+        require(
+            stat.S_ISREG(current.st_mode) and current.st_nlink == 1
+            and current.st_uid == os.geteuid(),
+            "unsafe_routed_mesh_config_file",
+        )
+        descriptor, temporary = tempfile.mkstemp(
+            prefix=f".{path.name}.",
+            dir=parent,
+        )
+        os.fchmod(descriptor, 0o600)
+    else:
+        descriptor = os.open(
+            path,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+            0o600,
+        )
     try:
         raw = (json.dumps(config.snapshot(), sort_keys=True, indent=2) + "\n").encode("ascii")
         view = memoryview(raw)
@@ -239,8 +256,17 @@ def write(path, config, *, replace_existing=False):
             require(count > 0, "routed_mesh_config_write_failed")
             view = view[count:]
         os.fsync(descriptor)
+    except BaseException:
+        if replace_existing and temporary is not None:
+            try:
+                os.unlink(temporary)
+            except FileNotFoundError:
+                pass
+        raise
     finally:
         os.close(descriptor)
+    if replace_existing:
+        os.replace(temporary, path)
     os.chmod(path, 0o600)
     directory = os.open(parent, os.O_RDONLY | os.O_DIRECTORY)
     try:
