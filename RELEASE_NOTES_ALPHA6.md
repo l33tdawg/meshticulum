@@ -32,6 +32,9 @@ forced cleanup inside the original scope.
 - The sender startup path uses the installed wheel, avoids unused HAT imports,
   aligns a ready receiver before process launch and waits with microsecond
   precision to an already admitted MCU start boundary.
+- Release wheels and source archives are normalized from the release commit's
+  `SOURCE_DATE_EPOCH`; the wheel normalizer verifies `RECORD` before rewriting
+  ZIP metadata.
 
 ## Install and test
 

@@ -309,7 +309,19 @@ The published assets include:
 - Release notes stating experimental behavior, supported entry points, original-deadline/replay/debt semantics, known limitations and retained benchmark conditions. Link every claimed result to evidence; keep unavailable measurements null.
 - Firmware preparation/build records from the [explicit primary-input recipe](FIRMWARE_RECIPE.md), tied to the exact input lock, patch, recipe, source manifest and target output hashes. Preserve failed attempts and identify the macOS-arm64 host/CLI environment. The retained current-application reproduction has its stated same-host scope. Build records alone do not imply flashing, native acceptance or complete vendor-source correspondence.
 
-For source-archive repeatability, retain the original backend outputs and normalize their timestamps/owner metadata with [`normalize_sdist.py`](../tools/normalize_sdist.py), using an explicit `--source-date-epoch` fixed to the candidate commit. The tool preserves file bytes and permissions, rejects duplicate/unsafe paths and refuses to overwrite an existing output. Compare two independently built normalized archives and inspect their member manifests. A raw backend archive can vary in timestamps even when its content matches; retain that failed byte-comparison alongside the normalized result. This packaging step establishes no native or release acceptance.
+For source-archive and wheel repeatability, retain the original backend
+outputs and normalize both with an explicit `--source-date-epoch` fixed to the
+candidate commit. [`normalize_sdist.py`](../tools/normalize_sdist.py)
+normalizes tar ownership and timestamps; [`normalize_wheel.py`](../tools/normalize_wheel.py)
+first verifies the wheel `RECORD`, then fixes ZIP ordering and timestamps while
+preserving every payload member's bytes and file mode and canonicalizing the
+`RECORD` row order. Both tools reject duplicate or unsafe paths and refuse to
+overwrite an existing output. Compare two
+independently built normalized wheels and two normalized source archives, and
+inspect their member manifests. Raw backend outputs can differ in metadata even
+when their content matches; retain that failed byte comparison alongside the
+normalized result. This packaging step establishes no native or release
+acceptance.
 
 The [extraction validation record](../provenance/VALIDATION.json) is a historical checkpoint, not proof that a later candidate passed. The current Meshticulum artifact and any separately qualified Lantern integration require their own records. Moving application code cannot carry qualification forward automatically.
 
