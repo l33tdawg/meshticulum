@@ -36,6 +36,7 @@ class AdvertisedRoute:
     def __post_init__(self):
         require(
             type(self.prefix) in (ipaddress.IPv4Network, ipaddress.IPv6Network)
+            and 0 < self.prefix.prefixlen <= self.prefix.max_prefixlen
             and not self.prefix.is_multicast
             and not self.prefix.is_unspecified,
             "invalid_advertised_route",

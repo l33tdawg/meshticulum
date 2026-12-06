@@ -11,6 +11,7 @@ import pytest
 
 from meshticulum.routing import (
     FabricPacketLink,
+    LinuxLearnedRouteManager,
     LocalTopology,
     PacketStream,
     OverlayConfig,
@@ -413,3 +414,47 @@ def test_linux_tun_configuration_refuses_unsafe_mtu(monkeypatch):
             ip_command="/usr/bin/ip",
             runner=lambda *args, **kwargs: None,
         )
+
+
+def test_learned_route_manager_mirrors_and_withdraws_prefixes(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    commands = []
+
+    class Completed:
+        returncode = 0
+
+    def runner(command, **kwargs):
+        commands.append(command)
+        assert kwargs["timeout"] == 10
+        return Completed()
+
+    manager = LinuxLearnedRouteManager(
+        "mtc0",
+        ip_command="/usr/bin/ip",
+        runner=runner,
+    )
+    assert manager.sync(["fd00::a/128", "10.42.0.1/32"]) == {
+        "added": ["10.42.0.1/32", "fd00::a/128"],
+        "removed": [],
+    }
+    assert manager.sync([]) == {
+        "added": [],
+        "removed": ["10.42.0.1/32", "fd00::a/128"],
+    }
+    assert commands == [
+        ["/usr/bin/ip", "-4", "route", "replace", "10.42.0.1/32", "dev", "mtc0", "metric", "10"],
+        ["/usr/bin/ip", "-6", "route", "replace", "fd00::a/128", "dev", "mtc0", "metric", "10"],
+        ["/usr/bin/ip", "-4", "route", "del", "10.42.0.1/32", "dev", "mtc0", "metric", "10"],
+        ["/usr/bin/ip", "-6", "route", "del", "fd00::a/128", "dev", "mtc0", "metric", "10"],
+    ]
+
+
+def test_learned_route_manager_refuses_default_route(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    manager = LinuxLearnedRouteManager(
+        "mtc0",
+        ip_command="/usr/bin/ip",
+        runner=lambda *args, **kwargs: SimpleNamespace(returncode=0),
+    )
+    with pytest.raises(TransportError, match="invalid_learned_route"):
+        manager.sync(["0.0.0.0/0"])

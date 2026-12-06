@@ -10,7 +10,7 @@ from .advertise import (
 from .config import OverlayConfig, load as load_config, write as write_config
 from .icmp import EchoDatagram, echo_reply, echo_request, parse_echo
 from .link import FabricPacketLink, RouteAdvertisementLink
-from .linux import configure_linux_tun
+from .linux import LinuxLearnedRouteManager, configure_linux_tun
 from .packet import (
     MAX_ROUTED_PACKET_BYTES,
     RoutedPacket,
@@ -33,6 +33,7 @@ __all__ = [
     "FabricPacketLink",
     "LocalTopology",
     "LinuxTun",
+    "LinuxLearnedRouteManager",
     "OverlayConfig",
     "PacketStream",
     "PacketDisposition",

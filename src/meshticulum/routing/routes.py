@@ -25,6 +25,10 @@ class RoutingEntry:
             type(self.prefix) in (ipaddress.IPv4Network, ipaddress.IPv6Network),
             "invalid_route_prefix",
         )
+        require(
+            0 < self.prefix.prefixlen <= self.prefix.max_prefixlen,
+            "invalid_route_prefix",
+        )
         require(type(self.kind) is RouteType, "invalid_route_type")
         require(type(self.metric) is int and 0 <= self.metric <= 0xFFFFFFFF, "invalid_route_metric")
         if self.kind is RouteType.LOCAL:

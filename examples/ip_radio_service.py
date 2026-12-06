@@ -10,6 +10,7 @@ import time
 from meshticulum.fabric import FabricClient, FabricServer, FabricService
 from meshticulum.routing import (
     FabricPacketLink,
+    LinuxLearnedRouteManager,
     LinuxTun,
     PacketRouter,
     RouteAdvertisementLink,
@@ -81,6 +82,11 @@ def _run_session(args, runtime, config):
     advertiser = (
         RouteAdvertiser(config.node_id, router.routes, learner)
         if args.dynamic_routes
+        else None
+    )
+    learned_routes = (
+        LinuxLearnedRouteManager(args.tun_name)
+        if args.install_learned_routes
         else None
     )
     fabric = (
@@ -198,6 +204,7 @@ def _run_session(args, runtime, config):
     )
     next_advertisement = time.monotonic()
     advertisements_sent = 0
+    learned_route_changes = []
     routed = []
     while time.monotonic() < deadline and not channel.closed:
         base.require(runtime.authority.application_live(), "ip_radio_authority_expired")
@@ -205,6 +212,12 @@ def _run_session(args, runtime, config):
         if route_link is not None:
             route_link.drain()
             learner.expire()
+            if learned_routes is not None:
+                change = learned_routes.sync([
+                    row["prefix"] for row in learner.snapshot()
+                ])
+                if change["added"] or change["removed"]:
+                    learned_route_changes.append(change)
             now = time.monotonic()
             if now >= next_advertisement:
                 route_link.send(advertiser.advertisement(
@@ -276,6 +289,10 @@ def _run_session(args, runtime, config):
             "advertiser": advertiser.snapshot(),
             "link": route_link.snapshot(),
             "learned": learner.snapshot(),
+            "kernel": (
+                None if learned_routes is None else learned_routes.snapshot()
+            ),
+            "kernel_changes": learned_route_changes,
         }
         learner.withdraw(link_id=link_id, next_hop=remote_peer)
     return radio_endpoint.common_result(
@@ -329,6 +346,7 @@ def parser():
     value.add_argument("--link-id")
     value.add_argument("--fabric-service", default="mrt1")
     value.add_argument("--dynamic-routes", action="store_true")
+    value.add_argument("--install-learned-routes", action="store_true")
     value.add_argument("--route-service", default="mrta")
     value.add_argument("--route-advertisement-seconds", type=int, default=3)
     value.add_argument("--route-hold-seconds", type=int, default=12)
@@ -371,6 +389,10 @@ def parser():
     base.require(
         0.1 <= args.poll_interval_seconds <= 10,
         "invalid_ip_radio_poll_interval",
+    )
+    base.require(
+        not args.install_learned_routes or args.dynamic_routes,
+        "learned_route_installation_requires_dynamic_routes",
     )
     base.require(
         args.interface != "usb" or (args.device is not None and args.usb_serial),

@@ -71,3 +71,83 @@ def configure_linux_tun(
         require(result.returncode == 0, "linux_tun_configuration_failed")
         completed.append(list(arguments))
     return completed
+
+
+class LinuxLearnedRouteManager:
+    """Mirror validated learned prefixes into the kernel route table."""
+
+    def __init__(
+        self,
+        interface,
+        *,
+        metric=10,
+        ip_command=None,
+        runner=subprocess.run,
+    ):
+        require(sys.platform.startswith("linux"), "linux_tun_required")
+        require(
+            type(interface) is str
+            and 1 <= len(interface) <= 15
+            and interface.isascii()
+            and all(value.isalnum() or value in "-_" for value in interface),
+            "invalid_linux_tun_name",
+        )
+        require(type(metric) is int and 1 <= metric <= 0xFFFFFFFF, "invalid_route_metric")
+        command = ip_command or shutil.which("ip")
+        require(type(command) is str and command, "linux_ip_command_missing")
+        require(callable(runner), "invalid_linux_command_runner")
+        self.interface = interface
+        self.metric = metric
+        self.command = command
+        self.runner = runner
+        self.installed = {}
+
+    def _run(self, action, prefix):
+        result = self.runner(
+            [
+                self.command,
+                f"-{prefix.version}",
+                "route",
+                action,
+                str(prefix),
+                "dev",
+                self.interface,
+                "metric",
+                str(self.metric),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        require(result.returncode == 0, "linux_learned_route_configuration_failed")
+
+    def sync(self, prefixes):
+        require(type(prefixes) in (list, tuple), "invalid_learned_route_set")
+        current = {}
+        for value in prefixes:
+            network = ipaddress.ip_network(value, strict=False)
+            require(
+                0 < network.prefixlen <= network.max_prefixlen
+                and not network.is_multicast
+                and not network.is_unspecified,
+                "invalid_learned_route",
+            )
+            current[network] = str(network)
+        removed = []
+        added = []
+        for prefix in sorted(set(self.installed) - set(current), key=str):
+            self._run("del", prefix)
+            del self.installed[prefix]
+            removed.append(str(prefix))
+        for prefix in sorted(set(current) - set(self.installed), key=str):
+            self._run("replace", prefix)
+            self.installed[prefix] = current[prefix]
+            added.append(str(prefix))
+        return {"added": added, "removed": removed}
+
+    def snapshot(self):
+        return {
+            "interface": self.interface,
+            "metric": self.metric,
+            "installed": sorted(self.installed.values()),
+        }

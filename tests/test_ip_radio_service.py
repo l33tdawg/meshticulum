@@ -42,12 +42,14 @@ def test_service_accepts_explicit_dynamic_route_link(monkeypatch):
         "--mtu", "1280",
         "--link-id", "a-b",
         "--dynamic-routes",
+        "--install-learned-routes",
         "--route-advertisement-seconds", "2",
         "--route-hold-seconds", "9",
     )
     assert args.mtu == 1280
     assert args.link_id == "a-b"
     assert args.dynamic_routes is True
+    assert args.install_learned_routes is True
 
 
 def test_service_refuses_route_hold_shorter_than_three_intervals(monkeypatch):
