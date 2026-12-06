@@ -7,6 +7,12 @@ ordinary IPv4 and IPv6 traffic.
 This is a separate milestone. It does not change or delay the beta.1 fabric
 acceptance criteria.
 
+The supported deployment scope is one direct authenticated A-B pair. For the
+complete installation and operator sequence, use the
+[beta.2 direct deployment runbook](BETA2_DEPLOYMENT.md). Physical A-B-C
+forwarding, sustained loss/restart recovery, fragmentation/PMTU discovery and
+field qualification remain open.
+
 ## Target
 
 An application should be able to:
@@ -20,9 +26,9 @@ An application should be able to:
 6. preserve explicit link ownership, expiry, replay, attempt accounting and
    hop limits across every packet.
 
-Beta.2 does not call this production networking until multi-hop loss, route
-recovery, loop handling, TUN lifecycle, privacy and physical multi-node
-acceptance close.
+Beta.2 supports a direct two-node routed deployment. It does not claim a
+production multi-hop mesh until multi-hop loss, route recovery, loop handling,
+TUN lifecycle, privacy and physical three-node acceptance close.
 
 ## Packet path
 
