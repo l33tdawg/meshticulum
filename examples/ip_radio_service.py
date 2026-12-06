@@ -125,15 +125,18 @@ def _run_session(args, runtime, config):
         fabric.step()
     if not channel.closed and channel.ready:
         channel.finish()
-        close_deadline = time.monotonic() + args.close_grace_seconds
-        while not channel.closed and time.monotonic() < close_deadline:
-            base.require(
-                runtime.authority.application_live(),
-                "ip_radio_authority_expired_during_close",
-            )
-            fabric.step()
-            carrier.drain()
-            time.sleep(0.01)
+    close_deadline = time.monotonic() + args.close_grace_seconds
+    while (
+        (not channel.closed or fabric.session.state != "complete")
+        and time.monotonic() < close_deadline
+    ):
+        base.require(
+            runtime.authority.application_live(),
+            "ip_radio_authority_expired_during_close",
+        )
+        fabric.step()
+        carrier.drain()
+        time.sleep(0.01)
     base.require(channel.closed, "ip_radio_fabric_channel_not_closed")
     base.require(fabric.session.state == "complete", "ip_radio_transport_not_complete")
     carrier.assert_closed()
