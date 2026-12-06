@@ -1,14 +1,14 @@
 {
   "schema": "meshticulum.beta3.source-preflight.v1",
   "status": "source_preflight_passed_physical_multihop_open",
-  "recorded_at": "2026-12-06T14:11:00Z",
+  "recorded_at": "2026-12-06T14:28:17Z",
   "package_version": "1.0.0b3",
-  "source_commit": "77d56efea66220552620ff0a5a018c349c1450b6",
+  "source_commit": "6ce01b7ddbf6e9c8ba297a60b4a2a540038f74ce",
   "source_validation": {
-    "pytest_passed": 4798,
+    "pytest_passed": 4805,
     "pytest_skipped": 90,
     "pytest_subtests_passed": 172,
-    "loopback_output_sha256": "e2bf2dda7a75b398eaddff17428b163c351a3ab2489ee792ca5dd43237d0bef6"
+    "loopback_output_sha256": "28512672ef0e4cfdfe9489f471e378416cb2d4a45cf27a486e84b146761eac09"
   },
   "implemented": [
     "MeshRouteRuntime coordinates packet forwarding and MRTA control across multiple authenticated links",
@@ -17,6 +17,8 @@
     "link removal withdraws learned routes and republishes surviving routes",
     "source A-B-C IPv4 and IPv6 forwarding passes through B",
     "source route withdrawal and reconnect recovery pass",
+    "MRTA v2 carries clamped path MTU across relay hops with v1 read compatibility",
+    "learned and static routes install their selected MTU into Linux",
     "three-record A/relay/C consistency verifier rejects accounting and kernel-route gaps"
   ],
   "source_preflight": {
@@ -24,6 +26,7 @@
     "ipv6_route": "fd00::c/128 via B",
     "ipv4_request_hop_limit_at_c": 63,
     "ipv6_request_hop_limit_at_c": 63,
+    "path_mtu": 1280,
     "reply_returned": true,
     "withdrawn": true,
     "reconnect_restored": true,
