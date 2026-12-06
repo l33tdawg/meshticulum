@@ -125,11 +125,17 @@ def _run_session(args, runtime, config):
         fabric.step()
     if not channel.closed and channel.ready:
         channel.finish()
-        for _ in range(1024):
+        close_deadline = time.monotonic() + args.close_grace_seconds
+        while not channel.closed and time.monotonic() < close_deadline:
+            base.require(
+                runtime.authority.application_live(),
+                "ip_radio_authority_expired_during_close",
+            )
             fabric.step()
             carrier.drain()
-            if channel.closed:
-                break
+            time.sleep(0.01)
+    base.require(channel.closed, "ip_radio_fabric_channel_not_closed")
+    base.require(fabric.session.state == "complete", "ip_radio_transport_not_complete")
     carrier.assert_closed()
     return radio_endpoint.common_result(
         runtime,
@@ -165,6 +171,7 @@ def parser():
     value.add_argument("--configure-tun", action="store_true")
     value.add_argument("--fabric-service", default="mrt1")
     value.add_argument("--duration-seconds", type=int, default=30)
+    value.add_argument("--close-grace-seconds", type=int, default=10)
     value.add_argument("--max-packet-bytes", type=int, default=1558)
     value.add_argument("--grant-directory", type=Path, required=True)
     value.add_argument("--grant-sha256", required=True)
@@ -180,6 +187,7 @@ def parser():
     value.add_argument("--event-complete-inventory", action="store_true")
     args = value.parse_args()
     base.require(3 <= args.duration_seconds <= 300, "invalid_ip_radio_duration")
+    base.require(1 <= args.close_grace_seconds <= 30, "invalid_ip_radio_close_grace")
     base.require(
         args.interface != "usb" or (args.device is not None and args.usb_serial),
         "ip_radio_usb_identity_required",
