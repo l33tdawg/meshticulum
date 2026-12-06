@@ -19,7 +19,7 @@ SPEC.loader.exec_module(MESSAGE_SERVICE)
 
 
 def test_beta_version_and_transport_spec_are_consistent():
-    assert __version__ == "1.0.0b2"
+    assert __version__ == "1.0.0b3"
     spec = json.loads((ROOT / "src/meshticulum/transport/SPEC.json").read_text())
     assert spec["schema"] == "meshticulum.transport.mtp1.v1"
     assert spec["message_frame"]["magic"] == "MTP1"

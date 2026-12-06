@@ -37,6 +37,7 @@ Start with [installation and the standalone test command](../README.md#install-a
 | [Beta.1 application transport](BETA1_TRANSPORT.md) | Exchange bounded request/reply messages over an admitted radio session |
 | [Connection fabric](FABRIC.md) | Build named, multiplexed messaging, RPC and HTTP-style services over a session |
 | [Beta.2 IP routing](BETA2_IP_ROUTING.md) | Route bounded IPv4/IPv6 packets across authenticated point-to-point links |
+| [Beta.3 multi-radio relay](BETA3_MULTI_RADIO.md) | Run one node across multiple independent radio links and prepare physical A-B-C acceptance |
 | [Transport provisioning](TRANSPORT_PROVISIONING.md) | Create paired grants, protect the shared secret and revoke a session |
 | [Fabric hardware acceptance](TRANSPORT_ACCEPTANCE.md) | Verify two endpoint records as one physical named-service connection |
 | [Contributing](../CONTRIBUTING.md) | Choose a tester, documentation or offline source contribution and run the review checks |

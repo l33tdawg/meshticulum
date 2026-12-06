@@ -1,0 +1,31 @@
+{
+  "schema": "meshticulum.mesh-peers.v1",
+  "peers": [
+    {
+      "link_id": "b-a",
+      "grant_directory": "/secure/mesh/b-a/responder",
+      "grant_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "admission": "/secure/mesh/b/admission.json",
+      "admission_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "firmware_source": "/secure/mesh/b/firmware-identity.json",
+      "firmware_source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "unit": "relay-b",
+      "interface": "usb",
+      "device": "/dev/serial/by-id/REPLACE-WITH-A-RADIO",
+      "usb_serial": "REPLACE-WITH-A-SERIAL"
+    },
+    {
+      "link_id": "b-c",
+      "grant_directory": "/secure/mesh/b-c/responder",
+      "grant_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "admission": "/secure/mesh/b/admission.json",
+      "admission_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "firmware_source": "/secure/mesh/b/firmware-identity.json",
+      "firmware_source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "unit": "relay-b",
+      "interface": "usb",
+      "device": "/dev/serial/by-id/REPLACE-WITH-C-RADIO",
+      "usb_serial": "REPLACE-WITH-C-SERIAL"
+    }
+  ]
+}

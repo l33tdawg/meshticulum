@@ -1,0 +1,327 @@
+"""Verify two initiated TUN links and one multi-peer relay as A-B-C records."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import time
+
+
+SHA = re.compile(r"[0-9a-f]{64}")
+
+
+def require(value, reason):
+    if not value:
+        raise SystemExit(reason)
+
+
+def sha(value):
+    return isinstance(value, str) and SHA.fullmatch(value) is not None
+
+
+def load(path):
+    value = json.loads(Path(path).read_bytes())
+    require(type(value) is dict, "invalid_mesh_acceptance_record")
+    return value
+
+
+def local_prefixes(record):
+    routes = record.get("router", {}).get("routes", [])
+    require(type(routes) is list, "invalid_mesh_router_routes")
+    return {
+        row["prefix"]
+        for row in routes
+        if type(row) is dict and row.get("kind") == "local"
+    }
+
+
+def learned_prefixes(record):
+    advertisements = record.get("route_advertisements")
+    require(type(advertisements) is dict, "mesh_dynamic_routes_required")
+    learned = advertisements.get("learned")
+    require(type(learned) is list, "invalid_mesh_learned_routes")
+    return {
+        row["prefix"]
+        for row in learned
+        if type(row) is dict
+    }
+
+
+def load_single(value):
+    required = {
+        "schema",
+        "meshticulum_version",
+        "role",
+        "unit",
+        "link_id",
+        "grant_digest",
+        "session_id",
+        "generation",
+        "tun_name",
+        "tun_mtu",
+        "fabric_service",
+        "packets_sent_to_fabric",
+        "packets_received_from_fabric",
+        "router",
+        "channel",
+        "route_channel_closed",
+        "route_advertisements",
+        "attempt_journal",
+        "transport",
+        "cleanup_completed",
+        "close_outcome",
+    }
+    require(
+        required <= set(value)
+        and value["schema"] == "meshticulum.ip-radio-service-run.v1",
+        "invalid_mesh_single_endpoint",
+    )
+    require(value["role"] == "initiator", "mesh_leaf_must_be_initiator")
+    require(value["route_channel_closed"] is True, "mesh_leaf_route_channel_open")
+    require(value["close_outcome"] == "complete", "mesh_leaf_close_incomplete")
+    require(value["cleanup_completed"] is True, "mesh_leaf_cleanup_missing")
+    require(
+        sha(value["grant_digest"])
+        and re.fullmatch(r"[0-9a-f]{32}", value["session_id"]) is not None
+        and re.fullmatch(r"[0-9a-f]{32}", value["generation"]) is not None,
+        "invalid_mesh_leaf_identity",
+    )
+    require(
+        value["channel"].get("state") == "closed"
+        and value["channel"].get("reason") is None,
+        "mesh_leaf_data_channel_open",
+    )
+    require(
+        value["transport"].get("state") == "complete",
+        "mesh_leaf_transport_incomplete",
+    )
+    require(
+        value["attempt_journal"].get("fenced") is False
+        and type(value["attempt_journal"].get("attempts")) is int
+        and value["attempt_journal"]["attempts"] > 0,
+        "invalid_mesh_leaf_attempt_journal",
+    )
+    require(
+        type(value["packets_sent_to_fabric"]) is int
+        and value["packets_sent_to_fabric"] > 0
+        and type(value["packets_received_from_fabric"]) is int
+        and value["packets_received_from_fabric"] > 0,
+        "invalid_mesh_leaf_packet_counter",
+    )
+    return value
+
+
+def load_relay(value):
+    required = {
+        "schema",
+        "meshticulum_version",
+        "node_id",
+        "manifest_sha256",
+        "tun_name",
+        "tun_mtu",
+        "fabric_service",
+        "route_service",
+        "dynamic_routes",
+        "router",
+        "mesh",
+        "kernel_routes",
+        "peers",
+        "close_complete",
+        "cleanup_completed",
+    }
+    require(
+        required <= set(value)
+        and value["schema"] == "meshticulum.mesh-radio-service-run.v1",
+        "invalid_mesh_relay_record",
+    )
+    require(value["dynamic_routes"] is True, "mesh_relay_dynamic_routes_required")
+    require(value["close_complete"] is True, "mesh_relay_close_incomplete")
+    require(value["cleanup_completed"] is True, "mesh_relay_cleanup_missing")
+    require(sha(value["manifest_sha256"]), "invalid_mesh_manifest_digest")
+    require(
+        re.fullmatch(r"[0-9a-f]{64}", value["node_id"]) is not None,
+        "invalid_mesh_relay_node",
+    )
+    require(type(value["peers"]) is list and len(value["peers"]) == 2,
+            "mesh_relay_requires_two_peers")
+    require(
+        len({peer.get("unit") for peer in value["peers"] if type(peer) is dict}) == 1,
+        "mesh_relay_units_differ",
+    )
+    require(value["router"].get("counters", {}).get("forwarded", 0) > 0,
+            "mesh_relay_forwarding_not_observed")
+    for peer in value["peers"]:
+        require(
+            type(peer) is dict
+            and peer.get("role") == "responder"
+            and peer.get("disconnected") is False
+            and peer.get("data_channel", {}).get("state") == "closed"
+            and peer.get("route_channel", {}).get("state") == "closed"
+            and peer.get("transport", {}).get("state") == "complete"
+            and peer.get("attempt_journal", {}).get("fenced") is False
+            and peer.get("attempt_journal", {}).get("attempts", 0) > 0
+            and peer.get("packets_sent_to_fabric", 0) > 0
+            and peer.get("packets_received_from_fabric", 0) > 0,
+            "invalid_mesh_relay_peer",
+        )
+    return value
+
+
+def match_peer(relay, leaf):
+    matches = [
+        peer for peer in relay["peers"]
+        if peer["grant_digest"] == leaf["grant_digest"]
+        and peer["session_id"] == leaf["session_id"]
+        and peer["generation"] == leaf["generation"]
+    ]
+    require(len(matches) == 1, "mesh_relay_leaf_session_mismatch")
+    peer = matches[0]
+    require(peer["remote_peer"] == leaf["router"]["node_id"],
+            "mesh_relay_leaf_node_mismatch")
+    require(
+        leaf["fabric_service"] == relay["fabric_service"]
+        and leaf["packets_sent_to_fabric"]
+        == peer["packets_received_from_fabric"]
+        and leaf["packets_received_from_fabric"]
+        == peer["packets_sent_to_fabric"],
+        "mesh_relay_leaf_packet_mismatch",
+    )
+    return peer
+
+
+def verify(left, relay, right):
+    left = load_single(load(left))
+    relay = load_relay(load(relay))
+    right = load_single(load(right))
+    require(
+        left["meshticulum_version"]
+        == relay["meshticulum_version"]
+        == right["meshticulum_version"],
+        "mesh_package_version_mismatch",
+    )
+    require(
+        len({left["unit"], relay["peers"][0]["unit"], right["unit"]})
+        == 3,
+        "mesh_requires_three_distinct_units",
+    )
+    require(
+        left["tun_mtu"] == relay["tun_mtu"] == right["tun_mtu"],
+        "mesh_tun_mtu_mismatch",
+    )
+    left_peer = match_peer(relay, left)
+    right_peer = match_peer(relay, right)
+    require(
+        left_peer["link_id"] != right_peer["link_id"],
+        "mesh_relay_links_not_distinct",
+    )
+
+    left_local = local_prefixes(left)
+    right_local = local_prefixes(right)
+    relay_learned = {
+        row["prefix"]
+        for row in relay["mesh"]["learned"]
+        if type(row) is dict
+    }
+    require(
+        left_local
+        and right_local
+        and left_local <= relay_learned
+        and right_local <= relay_learned
+        and right_local <= learned_prefixes(left)
+        and left_local <= learned_prefixes(right),
+        "mesh_dynamic_route_propagation_incomplete",
+    )
+    require(
+        right_local <= relay_learned and left_local <= relay_learned,
+        "mesh_relay_learned_inventory_mismatch",
+    )
+    installed = set(relay["kernel_routes"]["installed"])
+    require(
+        right_local <= installed and left_local <= installed,
+        "mesh_relay_kernel_routes_missing",
+    )
+    require(relay["route_service"] == "mrta", "mesh_route_service_not_mrta")
+    return {
+        "schema": "meshticulum.mesh-radio-acceptance.v2",
+        "status": "passed",
+        "verification_scope": "three_record_local_consistency_only",
+        "verified_at_epoch": int(time.time()),
+        "package_version": relay["meshticulum_version"],
+        "relay_node_id": relay["node_id"],
+        "manifest_sha256": relay["manifest_sha256"],
+        "topology": {
+            "left_link_id": left_peer["link_id"],
+            "right_link_id": right_peer["link_id"],
+            "left_unit": left["unit"],
+            "relay_unit": left_peer["unit"],
+            "right_unit": right["unit"],
+        },
+        "dynamic_routes": {
+            "tun_mtu": relay["tun_mtu"],
+            "left_learned": sorted(learned_prefixes(left)),
+            "right_learned": sorted(learned_prefixes(right)),
+            "relay_learned": sorted(relay_learned),
+            "relay_kernel_installed": sorted(installed),
+        },
+        "relay_forwarded_packets": relay["router"]["counters"]["forwarded"],
+        "packet_counts": {
+            "left_to_relay": left["packets_sent_to_fabric"],
+            "relay_to_left": left["packets_received_from_fabric"],
+            "right_to_relay": right["packets_sent_to_fabric"],
+            "relay_to_right": right["packets_received_from_fabric"],
+        },
+        "input_record_sha256": {
+            "left": hashlib.sha256(json.dumps(
+                left, sort_keys=True, separators=(",", ":")
+            ).encode()).hexdigest(),
+            "relay": hashlib.sha256(json.dumps(
+                relay, sort_keys=True, separators=(",", ":")
+            ).encode()).hexdigest(),
+            "right": hashlib.sha256(json.dumps(
+                right, sort_keys=True, separators=(",", ":")
+            ).encode()).hexdigest(),
+        },
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("left", type=Path)
+    parser.add_argument("relay", type=Path)
+    parser.add_argument("right", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--source-commit")
+    args = parser.parse_args()
+    receipt = verify(args.left, args.relay, args.right)
+    if args.source_commit is not None:
+        require(re.fullmatch(r"[0-9a-f]{40}", args.source_commit) is not None,
+                "invalid_source_commit")
+        receipt["claimed_source_commit"] = args.source_commit
+    encoded = (json.dumps(receipt, sort_keys=True, indent=2) + "\n").encode()
+    if args.output is None:
+        print(encoded.decode(), end="")
+        return
+    output = args.output.absolute()
+    require(not output.exists() and not output.is_symlink(),
+            "mesh_acceptance_output_exists")
+    descriptor = os.open(
+        output,
+        os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+        0o600,
+    )
+    try:
+        os.write(descriptor, encoded)
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+    print(json.dumps({
+        "acceptance_sha256": hashlib.sha256(encoded).hexdigest(),
+        "output": str(output),
+        "status": "passed",
+    }, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

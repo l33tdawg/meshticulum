@@ -93,6 +93,10 @@ class PacketRouter:
         require(link.link_id not in self.links, "duplicate_routing_link")
         self.links[link.link_id] = link
 
+    def remove_link(self, link_id):
+        require(link_id in self.links, "unknown_routing_link")
+        del self.links[link_id]
+
     def send(self, ip_packet, *, packet_id=None):
         info = ip_packet_info(ip_packet)
         require(len(ip_packet) + 58 <= self.max_packet_bytes, "routed_ip_packet_too_large")
