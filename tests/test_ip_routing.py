@@ -281,3 +281,41 @@ def test_three_node_routing_demo_runs_without_hardware():
     assert value["path"] == ["a", "b", "c"]
     assert value["delivered_hop_limit"] == 63
     assert value["payload"] == "three-node route"
+
+
+def test_route_next_hop_must_match_registered_link_peer():
+    routes = RouteTable()
+    routes.add_route("fd00::c/128", "next", NODE_C)
+    router = PacketRouter(NODE_A, routes, deliver=lambda packet: None, clock=lambda: 1)
+    router.add_link(RoutingLink("next", NODE_B, lambda raw: None))
+    with pytest.raises(TransportError, match="route_next_hop_mismatch"):
+        router.send(ipv6_packet("fd00::a", "fd00::c"))
+
+
+def test_duplicate_cache_expires_after_bounded_window():
+    now = [10.0]
+    routes = RouteTable()
+    routes.add_route("fd00::c/128", "next", NODE_C)
+    sent = []
+    router = PacketRouter(
+        NODE_B,
+        routes,
+        deliver=lambda packet: None,
+        clock=lambda: now[0],
+        duplicate_ttl=2.0,
+    )
+    router.add_link(RoutingLink("from", NODE_A, lambda raw: None))
+    router.add_link(RoutingLink("next", NODE_C, sent.append))
+    packet = RoutedPacket(b"e" * 16, NODE_A, ipv6_packet("fd00::a", "fd00::c"))
+    assert router.receive("from", packet.encode()).disposition is PacketDisposition.FORWARDED
+    assert router.receive("from", packet.encode()).disposition is PacketDisposition.DUPLICATE
+    now[0] += 3.0
+    assert router.receive("from", packet.encode()).disposition is PacketDisposition.FORWARDED
+    assert len(sent) == 2
+
+
+def test_ipv4_header_checksum_is_required_and_repaired():
+    packet = ipv4_packet("10.0.0.1", "10.0.0.2", ttl=9)
+    damaged = packet[:10] + b"\0\0" + packet[12:]
+    with pytest.raises(TransportError, match="invalid_ipv4_checksum"):
+        ip_packet_info(damaged)
