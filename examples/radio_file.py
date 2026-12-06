@@ -28,8 +28,6 @@ from meshticulum.bench.host_timing import HostPhaseTimings, Phase, phase
 from meshticulum.bench.authority_timing import AuthorityPhaseTimings, AuthorityPhase, authority_timed, AuthorityTimingBindings
 from meshticulum.bench.host_pump import run_host_pump
 from meshticulum.bench.gfsk250_profile import Gfsk250Profile
-from meshticulum.bench.hat_worker import Gfsk250HATWorker, HATWorker, journal_binding as hat_binding
-from meshticulum.bench.linux_hat import LinuxHAT
 from meshticulum.bench.open_watch import OpenCollisionWatch
 from meshticulum.bench.objects import VerifiedChunks, VerifiedFile64, VerifiedFile48
 from meshticulum.bench.file_capability import FILE64_BYTES, FILE64_SCHEMA, FILE48_BYTES, FILE48_SCHEMA, file_capability_mode
@@ -45,14 +43,40 @@ from meshticulum.scheduler.budget import BudgetPolicy, Ledger
 CHUNK_BYTES, MAX_FILE_BYTES, ACK_GRACE_US = 16384, 64 * 16384, 20000000
 FILE_SCHEMA = 'meshticulum.example-radio-file.v1'
 MAX_FIRMWARE_SOURCE_BYTES = 8 * 1024 * 1024
-MODEMS = {'gfsk250': ('Gfsk250Profile', 'Gfsk250HATWorker', 'Gfsk250SerialWorker', 'Gfsk250Admission'),
-          'lora': ('RadioProfile', 'HATWorker', 'SerialWorker', 'RadioAdmission')}
+MODEMS = ('gfsk250', 'lora')
+Gfsk250HATWorker = HATWorker = LinuxHAT = None
+
+
+def hat_worker_cls(modem):
+    """Resolve HAT-only imports after the USB fast path has been admitted."""
+    global Gfsk250HATWorker, HATWorker
+    if modem == 'gfsk250':
+        if Gfsk250HATWorker is None:
+            from meshticulum.bench.hat_worker import Gfsk250HATWorker as value
+            Gfsk250HATWorker = value
+        return Gfsk250HATWorker
+    if HATWorker is None:
+        from meshticulum.bench.hat_worker import HATWorker as value
+        HATWorker = value
+    return HATWorker
+
+
+def linux_hat_cls():
+    global LinuxHAT
+    if LinuxHAT is None:
+        from meshticulum.bench.linux_hat import LinuxHAT as value
+        LinuxHAT = value
+    return LinuxHAT
 
 
 def modem_classes(modem):
     """Return profile, HAT worker, serial worker and admission for one modem."""
-    require(modem in MODEMS, 'example_unknown_radio_modem')
-    return tuple(globals()[name] for name in MODEMS[modem])
+    if modem == 'gfsk250':
+        return (Gfsk250Profile, hat_worker_cls('gfsk250'),
+                Gfsk250SerialWorker, Gfsk250Admission)
+    require(modem == 'lora', 'example_unknown_radio_modem')
+    return (RadioProfile, hat_worker_cls('lora'),
+            SerialWorker, RadioAdmission)
 
 
 def plan_modem(plan):
@@ -611,8 +635,10 @@ class FileHardware:
 
     def _open(self):
         interface, device, serial = self.options
-        self.transport = (LinuxHAT(**self.spi_options) if interface == 'hat' else
-                          ExclusiveSerial(device, usb_serial=serial))
+        if interface == 'hat':
+            self.transport = linux_hat_cls()(**self.spi_options)
+        else:
+            self.transport = ExclusiveSerial(device, usb_serial=serial)
         try:
             self.owner = HeldHardware(self.transport,
                 by_id=device if interface == 'usb' else None, usb_serial=serial,
@@ -724,8 +750,11 @@ def run_object(args, raw, admission, version, payload, window, factory, *, hardw
     timing = HostPhaseTimings() if getattr(args, 'profile_host', False) else None
     timing_kw = {} if timing is None else dict(host_timing=timing)
     if hardware is None:
-        transport = (LinuxHAT(**spi_options) if args.interface == 'hat' else
-                     ExclusiveSerial(args.device, usb_serial=args.usb_serial, **timing_kw))
+        if args.interface == 'hat':
+            transport = linux_hat_cls()(**spi_options)
+        else:
+            transport = ExclusiveSerial(
+                args.device, usb_serial=args.usb_serial, **timing_kw)
         owner, cleanup = None, [transport.close]
     else:
         require(type(hardware) is FileHardware, 'example_requires_file_hardware')
@@ -756,6 +785,8 @@ def run_object(args, raw, admission, version, payload, window, factory, *, hardw
             window.pin_mcu(identity)
             binding = journal_binding(authority.grant.digest, identity, profile)
         else:
+            from meshticulum.bench.hat_worker import (
+                journal_binding as hat_binding)
             binding = hat_binding(authority.grant.digest, transport.boot_id, profile)
         journal = AttemptJournal(args.grant_directory / 'attempts.db', binding=binding,
             max_attempts=limits.attempts, max_airtime_us=limits.estimated_airtime_us,
