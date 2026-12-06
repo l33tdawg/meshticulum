@@ -74,6 +74,18 @@ demonstrates ordinary IPv4 or IPv6 ICMP echo semantics through the MRT1 router.
 It opens no socket, TUN or radio and is not physical RTT or reachability
 evidence.
 
+Once the live TUN and routes are up, use the system-path mode:
+
+```sh
+meshticulum-ping --system-ping \
+  --source fd44::a --destination fd44::b --count 5 --json
+```
+
+This delegates to the platform `ping` command and requires a live kernel route,
+normally the running TUN service. Its JSON includes the exact command, return
+code, stdout, stderr and an explicit `live_kernel_route_tun_or_other_system_path`
+scope.
+
 The initial source implementation includes:
 
 - strict IPv4 and IPv6 packet validation;

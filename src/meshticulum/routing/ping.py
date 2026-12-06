@@ -6,6 +6,7 @@ import ipaddress
 import json
 from pathlib import Path
 import secrets
+import subprocess
 import time
 
 from meshticulum.transport.errors import require
@@ -211,16 +212,76 @@ def load_topology(path):
 
 def parser():
     value = argparse.ArgumentParser(description=__doc__)
-    value.add_argument("--topology", type=Path, required=True)
-    value.add_argument("--source", required=True)
+    value.add_argument("--topology", type=Path)
+    value.add_argument("--system-ping", action="store_true",
+                       help="ping a live kernel route/TUN instead of an in-process topology")
+    value.add_argument("--source")
     value.add_argument("--destination", required=True)
     value.add_argument("--payload", default="meshticulum-ping")
+    value.add_argument("--count", type=int, default=1)
     value.add_argument("--json", action="store_true")
-    return value
+    args = value.parse_args()
+    require((args.topology is not None) != args.system_ping,
+            "select_one_ping_mode")
+    require(args.topology is None or args.source is not None,
+            "topology_ping_source_required")
+    require(1 <= args.count <= 20, "invalid_ping_count")
+    return args
+
+
+def system_ping(args, *, runner=subprocess.run):
+    try:
+        destination = ipaddress.ip_address(args.destination)
+    except ValueError as error:
+        raise ValueError("invalid_ping_destination") from error
+    if args.source is not None:
+        try:
+            source = ipaddress.ip_address(args.source)
+        except ValueError as error:
+            raise ValueError("invalid_ping_source") from error
+        require(source.version == destination.version, "ping_address_family_mismatch")
+    command = [
+        "ping",
+        "-6" if destination.version == 6 else "-4",
+        "-c",
+        str(args.count),
+    ]
+    if args.source is not None:
+        command.extend(("-I", str(source)))
+    command.append(str(destination))
+    result = runner(
+        command,
+        capture_output=True,
+        text=True,
+        timeout=args.count * 6 + 5,
+    )
+    return {
+        "schema": "meshticulum.kernel-ping.v1",
+        "status": "passed" if result.returncode == 0 else "failed",
+        "destination": str(destination),
+        "source": args.source,
+        "count": args.count,
+        "command": command,
+        "returncode": result.returncode,
+        "stdout": result.stdout,
+        "stderr": result.stderr,
+        "scope": "live_kernel_route_tun_or_other_system_path",
+    }
 
 
 def main():
-    args = parser().parse_args()
+    args = parser()
+    if args.system_ping:
+        value = system_ping(args)
+        if args.json:
+            print(json.dumps(value, sort_keys=True))
+        else:
+            print(value["stdout"], end="")
+            if value["stderr"]:
+                print(value["stderr"], end="")
+        if value["returncode"] != 0:
+            raise SystemExit(value["returncode"])
+        return
     topology = load_topology(args.topology)
     reply = topology.ping(
         args.source,

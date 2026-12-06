@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -23,6 +24,7 @@ from meshticulum.routing import (
 from meshticulum.routing.packet import RoutedPacket as RoutedPacketClass
 from meshticulum.routing.router import PacketRouter, RouteTable, RoutingLink
 from meshticulum.routing.icmp import MAX_ECHO_PAYLOAD_BYTES
+from meshticulum.routing.ping import system_ping
 from meshticulum.transport import TransportError
 
 
@@ -283,6 +285,33 @@ def test_ping_cli_reports_link_trace(tmp_path):
         {"from": NODE_B, "to": NODE_C, "link_id": "b-c"},
         {"from": NODE_C, "to": NODE_B, "link_id": "c-b"},
         {"from": NODE_B, "to": NODE_A, "link_id": "b-a"},
+    ]
+
+
+def test_system_ping_uses_live_kernel_route_with_bounded_arguments():
+    commands = []
+
+    class Completed:
+        returncode = 0
+        stdout = "64 bytes from fd44::b: icmp_seq=1 ttl=64 time=4 ms\n"
+        stderr = ""
+
+    def runner(command, **kwargs):
+        commands.append(command)
+        assert kwargs["timeout"] == 11
+        return Completed()
+
+    value = system_ping(
+        SimpleNamespace(
+            destination="fd44::b",
+            source="fd44::a",
+            count=1,
+        ),
+        runner=runner,
+    )
+    assert value["status"] == "passed"
+    assert commands == [
+        ["ping", "-6", "-c", "1", "-I", "fd44::a", "fd44::b"],
     ]
 
 
