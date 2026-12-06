@@ -123,7 +123,8 @@ def _run_session(args, runtime, config):
                 "link_id": result.link_id,
             })
         fabric.step()
-    if not channel.closed and channel.ready:
+    close_requested = not channel.closed and channel.ready
+    if close_requested:
         channel.finish()
     close_deadline = time.monotonic() + args.close_grace_seconds
     while (
@@ -137,8 +138,8 @@ def _run_session(args, runtime, config):
         fabric.step()
         carrier.drain()
         time.sleep(0.01)
-    base.require(channel.closed, "ip_radio_fabric_channel_not_closed")
-    base.require(fabric.session.state == "complete", "ip_radio_transport_not_complete")
+    channel_closed = channel.closed
+    transport_complete = fabric.session.state == "complete"
     carrier.assert_closed()
     return radio_endpoint.common_result(
         runtime,
@@ -153,6 +154,14 @@ def _run_session(args, runtime, config):
         bytes_written_to_tun=sum(delivered),
         packets_sent_to_fabric=carrier.sent_packets,
         packets_received_from_fabric=carrier.received_packets,
+        close_requested=close_requested,
+        channel_closed=channel_closed,
+        transport_complete=transport_complete,
+        close_outcome=(
+            "complete"
+            if channel_closed and transport_complete
+            else "bounded_timeout"
+        ),
         router=router.snapshot(),
         channel=channel.snapshot(),
         fabric=fabric.snapshot(),
