@@ -42,6 +42,8 @@ def load(path):
     )
     require(value["schema"] == "meshticulum.transport-hardware-run.v1", "invalid_acceptance_schema")
     require(value["meshticulum_version"] == "1.0.0b1", "wrong_candidate_version")
+    require(type(value["firmware_identity"]) is str and bool(value["firmware_identity"]),
+            "invalid_firmware_identity")
     require(value["cleanup_completed"] is True, "cleanup_not_confirmed")
     require(sha(value["grant_sha256"]) and sha(value["grant_digest"])
             and sha(value["profile_sha256"]) and sha(value["request_sha256"])
@@ -71,7 +73,7 @@ def verify(client, server):
     for field in (
         "meshticulum_version", "grant_digest", "session_id",
         "generation", "initiator", "responder", "radio_modem", "profile_sha256",
-        "firmware_identity", "request_flow_id", "response_flow_id",
+        "request_flow_id", "response_flow_id",
         "request_message_id", "response_message_id", "correlation_id",
         "request_bytes", "request_content_type", "request_sha256",
         "response_bytes", "response_content_type", "response_sha256",

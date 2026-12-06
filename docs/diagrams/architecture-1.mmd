@@ -6,6 +6,7 @@ flowchart TB
     end
 
     subgraph Service[Finite service adapters]
+        Fabric["MFP1 named services and multiplexed channels"]
         Transfer["ServiceTransfer<br/>exact admitted bytes"]
         Runner["ServiceRunner<br/>public jobs only"]
         Blocks["PreparedBlockExchange<br/>MR1 request and response"]
@@ -28,7 +29,7 @@ flowchart TB
     HTTP["Existing bounded<br/>HTTP resource reader"]
     IP["Authenticated TCP carrier<br/>finite public native milestones"]
 
-    Resources --> Blocks --> Runner --> Transfer
+    Resources --> Blocks --> Runner --> Fabric --> Transfer
     Envelopes --> Private --> Transfer
     Transfer --> Flow --> Port --> Scheduler --> Wire --> Worker --> Radio
     Private -->|sealed records| Capture

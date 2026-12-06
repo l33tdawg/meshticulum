@@ -3,14 +3,18 @@
 ## 1.0.0-beta.1 — unreleased candidate
 
 The beta.1 source candidate adds a public MTP1 request/reply transport,
-transport-session grants, sequential request/reply flow composition, paired
-endpoint provisioning, durable revocation and a runnable radio example. It
-does not change the frozen MT05 flow or firmware wire protocol.
+transport-session grants, sequential request/reply flow composition, the MFP1
+named-service connection fabric, paired endpoint provisioning, durable
+revocation and runnable radio examples. MFP1 multiplexes ordered application
+channels over one sequential radio session. It does not change the frozen MT05
+flow or firmware wire protocol.
 
 Release gates still open:
 
 - independent review of the new transport-session authority path;
-- physical A/B request/reply execution using the exact beta source;
+- physical A/B multi-channel fabric execution using the exact beta source,
+  including ordered DATA, FIN, reset/refusal and messaging/HTTP-style service
+  adaptation;
 - clean wheel and normalized source archive reproduction;
 - beta artifact manifests, checksums and publication records;
 - targeted hardware coverage for at least the currently supported Heltec USB

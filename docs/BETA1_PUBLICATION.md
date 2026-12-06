@@ -12,7 +12,7 @@ acceptance and owner approval are recorded.
   `physical_acceptance: false` before approval, then an external signed
   go/no-go record after review.
 - Heltec/Heltec and HAT/Heltec `acceptance.json` receipts from
-  `tools/verify_transport_acceptance.py`.
+  `tools/verify_fabric_acceptance.py`.
 - Loss/retry, expired and revoked hardware controls.
 - Installed-wheel check on the exact artifact.
 

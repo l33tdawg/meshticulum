@@ -8,6 +8,8 @@ Beta.1 introduces the first application-facing Meshticulum transport:
   content-type metadata and request/response correlation;
 - carrier-neutral `MessageClient` and `MessageServer` APIs;
 - sequential request/reply sessions over the unchanged frozen MT05 flow;
+- MFP1 named services, multiplexed ordered connections, receive windows,
+  half-close and reset;
 - a fresh odd/even flow pair for each application exchange;
 - one `meshticulum.transport-session.v1` grant covering bounded message count,
   message size and total bytes without pinning every later message digest;

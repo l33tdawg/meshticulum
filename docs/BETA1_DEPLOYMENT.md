@@ -1,15 +1,16 @@
 # Beta.1 two-node deployment
 
-This is the shortest supported path from two owned radio endpoints to one
-authenticated MTP1 request/reply exchange. It is a deployment line runbook, not
-RF permission or a production acceptance receipt.
+This is the shortest supported path from two owned radio endpoints to an
+authenticated MFP1 named service and ordered connection over MTP1. It is a
+deployment line runbook, not RF permission or a production acceptance receipt.
 
 ## What beta.1 can deploy
 
 Beta.1 supports one initiator and one responder over a direct admitted radio
-path. Each exchange is one bounded request followed by one bounded response.
-The same worker, pairwise secret, replay store and attempt journal remain
-exclusive to that session across both directions.
+path. MFP1 provides named services, multiplexed ordered channels, receive
+windows, FIN and RESET over sequential MTP1 turns. The same worker, pairwise
+secret, replay store and attempt journal remain exclusive to that session
+across both directions.
 
 Supported source paths are:
 
@@ -30,11 +31,12 @@ Steve has a real two-node beta path when all of these are true:
 3. A paired grant is created once and split to the two hosts over a protected
    management channel.
 4. The responder starts first and the initiator second.
-5. The initiator receives the correlated response body.
+5. The initiator opens a named fabric service, sends ordered bytes and receives
+   the complete response.
 6. The responder records and publishes the received request under its local
    policy.
 7. Both endpoint children disarm, close descriptors and exit cleanly.
-8. `tools/verify_transport_acceptance.py` accepts the two endpoint records.
+8. `tools/verify_fabric_acceptance.py` accepts the two endpoint records.
 9. Fresh expired and revoked grants refuse before transmit.
 10. A loss/retry case remains retained as evidence.
 
@@ -63,9 +65,13 @@ Run the no-hardware control first:
 ```sh
 PYTHONPATH=src:examples "$BETA_ROOT/venv/bin/python" \
   examples/message_service_loopback.py
+PYTHONPATH=src:examples "$BETA_ROOT/venv/bin/python" \
+  examples/fabric_loopback.py
 ```
 
-It must produce one correlated JSON response without importing a radio driver.
+The first command must produce one correlated JSON response. The second must
+open two named-service channels and return both ordered results. Neither
+imports a radio driver or opens a device.
 
 ## 2. Record the radio firmware
 
@@ -157,9 +163,9 @@ sudo "$BETA_ROOT/venv/bin/meshticulum-transport-provision" create \
   --antenna-confirmed \
   --duration-seconds 600 \
   --max-message-bytes 4096 \
-  --max-messages 8 \
-  --max-total-bytes 32768 \
-  --max-frames 512
+  --max-messages 128 \
+  --max-total-bytes 1048576 \
+  --max-frames 2048
 ```
 
 Move only `initiator/` to node A and only `responder/` to node B. Verify each
@@ -175,7 +181,7 @@ sudo "$BETA_ROOT/venv/bin/meshticulum-transport-provision" inspect \
 The local `grant.json` hash must match `PROVISIONING.json`. Do not copy both
 complete endpoint directories to one appliance. Do not reuse a consumed grant.
 The grant directory and all three files must be owned by the account that runs
-`message_service.py`. The examples use `sudo` for the radio device, so install
+`fabric_service.py`. The examples use `sudo` for the radio device, so install
 the endpoint directory root-owned with mode `0700` and its files mode `0600`.
 
 Install the shared admission and the endpoint's compact firmware identity into
@@ -196,9 +202,10 @@ Do not copy one endpoint's image identity to the other endpoint.
 
 ## 6. Start responder, then initiator
 
-Create the request and response bodies in the private state directory. The
-included `examples/beta1/request.json` and `response.json` are safe offline
-examples.
+Create the request body in the initiator's private state directory. The
+included `examples/beta1/request.json` is a safe offline example. The responder
+registers the same service name and echoes each accepted DATA frame; production
+applications replace that callback with messaging or HTTP-style handlers.
 
 Create a user-private evidence directory for the commands' JSON stdout. The
 received request and response bodies are published separately by the root-run
@@ -212,7 +219,7 @@ Responder:
 
 ```sh
 sudo env PYTHONPATH=src:examples "$BETA_ROOT/venv/bin/python" \
-  examples/message_service.py \
+  examples/fabric_service.py \
   --grant-directory /secure/node/responder \
   --grant-sha256 "$RESPONDER_GRANT_SHA256" \
   --admission /secure/node/admission.json \
@@ -221,7 +228,8 @@ sudo env PYTHONPATH=src:examples "$BETA_ROOT/venv/bin/python" \
   --firmware-source-sha256 "$FIRMWARE_IDENTITY_SHA256" \
   --unit beta-node-b --interface usb \
   --device /dev/serial/by-id/... --usb-serial "$NODE_B_USB_SERIAL" \
-  --response /secure/node/response.json \
+  --fabric-service beta-echo \
+  --content-type application/json \
   --request-output /secure/node/received-request.json \
   > "$BETA_ROOT/evidence/responder-result.json"
 ```
@@ -230,7 +238,7 @@ Initiator:
 
 ```sh
 sudo env PYTHONPATH=src:examples "$BETA_ROOT/venv/bin/python" \
-  examples/message_service.py \
+  examples/fabric_service.py \
   --grant-directory /secure/node/initiator \
   --grant-sha256 "$INITIATOR_GRANT_SHA256" \
   --admission /secure/node/admission.json \
@@ -239,6 +247,8 @@ sudo env PYTHONPATH=src:examples "$BETA_ROOT/venv/bin/python" \
   --firmware-source-sha256 "$FIRMWARE_IDENTITY_SHA256" \
   --unit beta-node-a --interface usb \
   --device /dev/serial/by-id/... --usb-serial "$NODE_A_USB_SERIAL" \
+  --fabric-service beta-echo \
+  --content-type application/json \
   --request /secure/node/request.json \
   --response-output /secure/node/received-response.json \
   > "$BETA_ROOT/evidence/initiator-result.json"
@@ -252,7 +262,7 @@ original window.
 ## 7. Verify the exchange
 
 ```sh
-"$BETA_ROOT/venv/bin/python" tools/verify_transport_acceptance.py \
+"$BETA_ROOT/venv/bin/python" tools/verify_fabric_acceptance.py \
   "$BETA_ROOT/evidence/initiator-result.json" \
   "$BETA_ROOT/evidence/responder-result.json" \
   --source-commit "$MESHTICULUM_COMMIT" \
@@ -283,11 +293,13 @@ sudo "$BETA_ROOT/venv/bin/meshticulum-transport-provision" revoke \
 
 ## Current beta boundaries
 
-MTP1 is bounded request/reply, not a general TCP socket. It has no concurrent
-streams, discovery, relay routing, autonomous retry campaign or
-MeshCore/Reticulum wire compatibility. The pairwise pre-shared session model
-does not supply forward secrecy or automated enrollment. Applications needing
-relay-safe private content must layer a suitable recipient-encrypted envelope.
+MFP1 multiplexes logical connections over sequential MTP1 turns. It is not a
+kernel TCP socket, transparent IP, TUN, DHCP, DNS, NAT or a routing daemon. It
+has no concurrent radio transmissions, discovery, relay routing, autonomous
+retry campaign or MeshCore/Reticulum wire compatibility. The pairwise
+pre-shared session model does not supply forward secrecy or automated
+enrollment. Applications needing relay-safe private content must layer a
+suitable recipient-encrypted envelope.
 
 The beta tag remains blocked until the two endpoint records pass the acceptance
 verifier, loss/expiry/revocation controls close, and the owner approves the

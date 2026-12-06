@@ -42,10 +42,10 @@
     "revision": "Reopening a consumed plan, changing boot/session/profile/policy, expiry or replay state refuses operation."
   },
   "scope": {
-    "implemented": "One sequential request/reply exchange at a time over real ReliableFlow, SessionCipher, worker and attempt journal composition.",
+    "implemented": "A sequential request/reply exchange over real ReliableFlow, SessionCipher, worker and attempt journal composition. The separate MFP1 fabric layer multiplexes named ordered channels over repeated exchanges.",
     "not_claimed": [
       "TCP socket semantics",
-      "concurrent application requests",
+      "concurrent radio exchanges",
       "autonomous discovery or routing",
       "MeshCore or Reticulum wire compatibility",
       "physical qualification of Raspberry Pi/E22",

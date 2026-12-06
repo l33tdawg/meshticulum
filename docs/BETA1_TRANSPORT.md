@@ -1,7 +1,8 @@
 # Beta.1 application transport
 
-Beta.1 adds a public request/reply transport above the unchanged MT05 reliable
-flow. The goal is to let an application exchange useful messages without
+Beta.1 adds a public request/reply transport and the MFP1 connection fabric
+above the unchanged MT05 reliable flow. The goal is to let an application
+exchange useful messages and run named, multiplexed service channels without
 reimplementing radio framing, ACK/selective-ACK recovery, replay protection or
 attempt accounting.
 
@@ -25,6 +26,12 @@ For the complete two-node operator path, use the
   the existing attempt/airtime journal.
 - Explicit message, flow, total-byte, frame and original-time limits.
 - One exclusively owned worker across both directions of a session.
+
+The [MFP1 connection fabric](FABRIC.md) adds named services, multiplexed
+ordered byte channels, receive windows, half-close and reset over that same
+session. Applications can build messaging or HTTP/1.x-style services on the
+channel API. The channels still advance through one sequential radio exchange
+at a time.
 
 The firmware protocol and radio waveform do not change for this layer. Beta.1
 packages the existing radio source and build recipe with a host API that can
@@ -95,6 +102,36 @@ while not session.step():
 Both endpoints advance their local session state. A completed exchange
 increments the sequence, so another `request()`/`serve()` pair uses the next
 two admitted flow IDs. Only one exchange is active at a time in beta.1.
+
+## Connection and service fabric
+
+`FabricClient` and `FabricServer` turn repeated MTP1 exchanges into a
+connection-oriented application API:
+
+```python
+from meshticulum.fabric import FabricClient
+
+client = FabricClient(session)
+channel = client.connect("message-inbox", content_type="application/json")
+
+while not channel.ready:
+    client.step()
+
+channel.send(message_bytes)
+channel.finish()
+while not channel.closed:
+    client.step()
+response = channel.recv()
+```
+
+The server registers a named service and receives channel callbacks. Multiple
+connections are interleaved round-robin over the same session and worker.
+Each channel has independent sequence and byte-offset state, bounded send and
+receive buffers, an advertised receive window, DATA, FIN and RESET controls,
+and a finite mapping to the parent grant.
+
+See [Meshticulum Fabric Protocol](FABRIC.md) and the machine-readable
+[`fabric/SPEC.json`](../src/meshticulum/fabric/SPEC.json) for exact semantics.
 
 ## Session grant
 
@@ -172,6 +209,12 @@ The responder uses `--response` and `--request-output` instead. Both sides are
 bounded by the original grant expiry. The example opens no listener, performs
 no discovery and creates no grants.
 
+[`examples/fabric_service.py`](../examples/fabric_service.py) uses the same
+shared radio lifecycle and runs one MFP1 service connection. The responder
+exposes a named echo service and the initiator opens that service, sends an
+ordered byte stream and receives the echoed response. `verify_fabric_acceptance.py`
+checks both endpoint records.
+
 ## Security and failure boundaries
 
 - An authenticated flow ACK means peer receipt. It does not prove application
@@ -189,9 +232,12 @@ no discovery and creates no grants.
 
 ## Not yet claimed
 
-- A byte-stream socket with `connect`, `accept`, half-close and concurrent
-  streams.
-- Concurrent in-flight requests or multiplexing multiple application streams.
+- Kernel socket compatibility, transparent IP packets, TUN, DHCP, DNS, NAT or
+  internet routing.
+- Concurrent radio transmissions. MFP1 multiplexes logical channels over one
+  sequential session turn at a time.
+- Unbounded sessions. Every fabric turn remains inside the finite grant,
+  message, byte, frame, expiry and attempt limits.
 - Autonomous peer discovery, route selection, relaying or Internet bridging.
 - MeshCore or Reticulum wire compatibility.
 - Raspberry Pi/E22 support without a pinned board profile, wiring/overlay,

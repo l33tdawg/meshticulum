@@ -57,9 +57,9 @@ sudo /path/to/meshticulum-venv/bin/meshticulum-transport-provision create \
   --antenna-confirmed \
   --duration-seconds 600 \
   --max-message-bytes 4096 \
-  --max-messages 8 \
-  --max-total-bytes 32768 \
-  --max-frames 512
+  --max-messages 128 \
+  --max-total-bytes 1048576 \
+  --max-frames 2048
 ```
 
 `--antenna-confirmed` is a claim entered only after the physical antenna and
@@ -128,24 +128,26 @@ different secret or changed plan is not a replacement grant.
 `inspect` is read-only and does not create `started`, open a radio or consume
 the grant.
 
-## Run one message exchange
+## Run one fabric connection
 
 Start the responder first, then the initiator:
 
 ```sh
 # Responder
-sudo /path/to/meshticulum-venv/bin/python examples/message_service.py \
+sudo /path/to/meshticulum-venv/bin/python examples/fabric_service.py \
   --grant-directory ./responder --grant-sha256 "$RESPONDER_GRANT_SHA256" \
-  --response response.json --request-output received-request.json ...
+  --fabric-service beta-echo --request-output received-request.json ...
 
 # Initiator
-sudo /path/to/meshticulum-venv/bin/python examples/message_service.py \
+sudo /path/to/meshticulum-venv/bin/python examples/fabric_service.py \
   --grant-directory ./initiator --grant-sha256 "$INITIATOR_GRANT_SHA256" \
+  --fabric-service beta-echo \
   --request request.json --response-output received-response.json ...
 ```
 
-See [Beta.1 application transport](BETA1_TRANSPORT.md) for the common hardware
-arguments, radio ownership and delivery boundaries.
+See [Beta.1 application transport](BETA1_TRANSPORT.md) and the
+[connection fabric](FABRIC.md) for common hardware arguments, radio ownership
+and delivery boundaries.
 
 ## Revoke
 

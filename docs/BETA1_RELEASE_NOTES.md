@@ -8,11 +8,13 @@ The release keeps the existing bounded, authenticated radio flow and adds:
 - MTP1 binary request/response messages;
 - a carrier-neutral Python client and server API;
 - sequential duplex application sessions over approved radio grants;
+- MFP1 named services and multiplexed ordered byte channels with bounded
+  receive windows, FIN, RESET and strict offset/sequence controls;
 - explicit message-count, message-size, total-byte, frame and expiry budgets;
 - one radio worker and replay/attempt state shared across both directions;
 - a create-only paired-endpoint provisioning command;
 - read-only grant inspection and durable revocation;
-- a hardware-result verifier for the two endpoint records.
+- a fabric hardware-result verifier for the two endpoint records.
 
 ## Install
 
@@ -55,7 +57,21 @@ For radio, use `MessageSession` with an approved
 meshticulum-transport-provision create --help
 ```
 
+The connection fabric provides the higher-level application API:
+
+```python
+from meshticulum.fabric import FabricClient
+
+client = FabricClient(session)
+channel = client.connect("message-inbox", content_type="application/json")
+```
+
+Servers register the same service name with `FabricServer.listen()`. Multiple
+channels are interleaved over sequential MTP1 exchanges and retain independent
+ordering, windows, FIN and RESET state.
+
 See the [transport guide](BETA1_TRANSPORT.md),
+[connection fabric guide](FABRIC.md),
 [provisioning guide](TRANSPORT_PROVISIONING.md) and
 [hardware acceptance procedure](TRANSPORT_ACCEPTANCE.md). The
 [two-node deployment runbook](BETA1_DEPLOYMENT.md) consolidates installation,
@@ -63,14 +79,17 @@ firmware identity, provisioning, message exchange and acceptance.
 
 ## Current boundaries
 
-Beta.1 is message-oriented. It is not yet a general byte-stream TCP socket and
-does not provide concurrent streams, half-close, autonomous discovery,
-multi-hop routing or MeshCore/Reticulum wire compatibility.
+Beta.1 is connection- and message-oriented. MFP1 provides named service
+channels, interleaved ordered byte streams, half-close and reset, but it is not
+a general TCP socket or transparent IP implementation. It does not provide
+concurrent radio transmissions, autonomous discovery, multi-hop routing or
+MeshCore/Reticulum wire compatibility.
 
 The native RF transport remains mandatory and encrypted. MTP1 adds message
-identity and correlation, not a second end-to-end application encryption
-layer. Applications requiring relay-safe content confidentiality must use an
-appropriate private envelope above MTP1.
+identity and correlation; MFP1 adds named connections and stream flow control.
+Neither provides a second end-to-end application encryption layer. Applications
+requiring relay-safe content confidentiality must use an appropriate private
+envelope above the fabric.
 
 Raspberry Pi/E22 support remains an unsupported port until an exact board
 profile, wiring/overlay, driver and physical acceptance are complete.

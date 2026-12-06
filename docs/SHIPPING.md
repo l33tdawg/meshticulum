@@ -7,9 +7,10 @@ blocker.
 ## Release position
 
 The current source candidate is **Meshticulum 1.0.0b1**. It adds the first
-application-facing MTP1 request/reply transport over the unchanged reliable
-radio flow. The latest published artifact remains alpha.6 r2 until a beta tag and
-artifacts are explicitly approved.
+application-facing MTP1 request/reply transport and MFP1 named-service
+connection fabric over the unchanged reliable radio flow. The latest published
+artifact remains alpha.6 r2 until a beta tag and artifacts are explicitly
+approved.
 
 The January Lantern target is a product deadline, not a reason to relabel
 source controls as physical acceptance. Meshticulum is ready to freeze only
@@ -22,27 +23,32 @@ release artifact set is reproducible.
 
 - MTP1 request and response wire format.
 - `MessageClient`, `MessageServer` and sequential `MessageSession`.
+- MFP1 named services, multiplexed ordered channels, receive windows,
+  half-close and reset.
 - Bounded message count, size, total bytes, frames and original expiry.
 - One radio worker and replay/attempt state across both directions.
-- No raw socket, concurrent stream or discovery claim in beta.1.
+- No transparent IP, kernel socket, concurrent radio transmission or discovery
+  claim in beta.1.
 
 ### 2. Prove one real message exchange — release blocker
 
 Run the exact beta source on two supported endpoints. The minimum accepted
 campaign is:
 
-1. Heltec V4 USB to Heltec V4 USB, one request and one response.
-2. Orange Pi 5 Plus SX1262 HAT to Heltec V4, one request and one response.
-3. Retain exact firmware identities, request/response hashes, flow IDs,
-   attempt journals, delivery receipts, deadline and cleanup evidence.
+1. Heltec V4 USB to Heltec V4 USB, one named-service connection with ordered
+   DATA and clean FIN.
+2. Orange Pi 5 Plus SX1262 HAT to Heltec V4, one named-service connection.
+3. Retain exact endpoint firmware identities, service/channel IDs,
+   request/response hashes, fabric snapshots, attempt journals, delivery
+   receipts, deadline and cleanup evidence.
 4. Run one loss/retry case and one expired/revoked refusal.
 5. Prove both radios disarm and all owned descriptors close.
 
 A source-model test, a single authenticated ACK or a carrier success string is
 not physical acceptance.
 
-Use the [MTP1 hardware acceptance procedure](TRANSPORT_ACCEPTANCE.md) and retain
-the verifier receipt with both endpoint records.
+Use the [fabric hardware acceptance procedure](TRANSPORT_ACCEPTANCE.md) and
+retain the verifier receipt with both endpoint records.
 
 ### 3. Provisioning and recovery — release blocker
 
@@ -85,6 +91,7 @@ Install the exact wheel in a fresh Python 3.11 and 3.12 environment, verify:
 ```sh
 python -I -c "from importlib.metadata import version; import meshticulum; print(version('meshticulum')); print(meshticulum.__file__)"
 python examples/message_service_loopback.py
+python -I -c "from meshticulum.fabric import FabricClient, FabricServer, FabricService; print('fabric imports ok')"
 ```
 
 Then confirm the installed package does not import Lantern or the SAGE SDK.
@@ -92,8 +99,9 @@ Then confirm the installed package does not import Lantern or the SAGE SDK.
 ### 6. Documentation and go/no-go
 
 The public quickstart must get a new user from a supported radio and approved
-grant files to one request and response without reading internal qualification
-history. Retain a compatibility table and an explicit unsupported list.
+grant files to one named-service connection without reading internal
+qualification history. Retain a compatibility table and an explicit unsupported
+list.
 
 The January go/no-go review requires:
 

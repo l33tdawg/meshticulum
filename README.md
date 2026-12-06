@@ -7,10 +7,12 @@
 A [SAGE Foundation](https://sage-foundation.net/) project, created and maintained by [Dhillon Andrew Kannabhiran (@l33tdawg)](https://github.com/l33tdawg). Part of the broader [SAGE project](https://github.com/l33tdawg/sage/).
 
 **Beta.1 transport candidate (`1.0.0b1`, unreleased).** See
-[beta.1 application transport](docs/BETA1_TRANSPORT.md) for the new
-request/reply API, [shipping plan](docs/SHIPPING.md) for the January release
-critical path, and [release readiness](docs/RELEASE_READINESS.md) for the
-published alpha.6 and remaining qualification. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).
+[MTP1 application transport](docs/BETA1_TRANSPORT.md) and the
+[MFP1 connection fabric](docs/FABRIC.md) for named services, multiplexed
+ordered channels and the APIs needed for messaging and HTTP-style protocols.
+See the [shipping plan](docs/SHIPPING.md) for the January release critical
+path and [release readiness](docs/RELEASE_READINESS.md) for the published
+alpha.6 and remaining qualification. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).
 
 [Alpha.6](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2)
 turns the authenticated fast turn-end experiment into a measured public
@@ -75,8 +77,8 @@ without owning a radio or making an RF decision.
 | What you want to do | Start with | Useful result |
 | --- | --- | --- |
 | Try the SDK offline (**Level 0**) | [Testers' Guide](docs/TESTER_GUIDE.md#1-try-it-on-your-computer) | The signed-resource demo and its `Verified public chunk: 287 bytes` result |
-| Try the beta.1 API offline (**Level 0**) | [Beta.1 application transport](docs/BETA1_TRANSPORT.md) | `python examples/message_service_loopback.py` prints a correlated JSON response |
-| Deploy two beta.1 message nodes (**Level 4**) | [Beta.1 two-node deployment](docs/BETA1_DEPLOYMENT.md) | One authenticated correlated request/reply plus an acceptance receipt |
+| Try the beta.1 APIs offline (**Level 0**) | [MTP1 application transport](docs/BETA1_TRANSPORT.md) · [MFP1 connection fabric](docs/FABRIC.md) | `python examples/fabric_loopback.py` opens two multiplexed service channels |
+| Deploy two beta.1 message nodes (**Level 4**) | [Beta.1 two-node deployment](docs/BETA1_DEPLOYMENT.md) | An authenticated service fabric and acceptance receipt |
 | Reproduce the firmware build (**Level 1**) | [Firmware recipe](docs/FIRMWARE_RECIPE.md) | `SOURCE.json`, `BUILD.json` and target output hashes |
 | Install on a spare matching board (**Level 2**) | [Device setup](docs/DEVICE_SETUP.md) | Exact board/image identity, inspection and recovery result |
 | Check app-only update and rollback (**Level 3**) | [Flashing and rollback](docs/FLASHING.md) | Current/backup correspondence and the completed rollback check |
@@ -106,6 +108,12 @@ reply = client.request(
 session grant, with odd/even request/response flow IDs and one worker kept
 across the exchange. See [Beta.1 application transport](docs/BETA1_TRANSPORT.md).
 
+The [connection fabric](docs/FABRIC.md) adds the higher-level API Steve needs:
+named services, multiple interleaved channels, ordered byte streams, bounded
+flow-control windows, half-close and reset over that session. Applications can
+implement messaging or HTTP/1.x-style services without touching radio frames.
+MFP1 is an application fabric, not transparent IP routing.
+
 ## SAGE project family
 
 | Project | Repository and scope |
@@ -130,7 +138,8 @@ This is a bridge between **design strengths**, with a separate Meshticulum proto
 
 ```mermaid
 flowchart TB
-    APP["Private messages<br/>Public resources"] --> SVC["Separate service adapters"]
+    APP["Messaging, HTTP-style services<br/>Public resources"] --> FABRIC["MFP1 named services<br/>Multiplexed ordered channels"]
+    FABRIC --> SVC["Separate service adapters"]
     SVC --> FLOW["Bounded reliable flow<br/>Credit, ACKs and retries"]
     FLOW --> AUTH["Authenticated session<br/>Peer, expiry and replay bindings"]
     AUTH --> WORKER["Exclusive radio worker<br/>Attempt and airtime journals"]
@@ -232,6 +241,7 @@ Earlier LoRa results remain separate: a 30-sample bench recorded about **1.2 kB/
 | Area | Current evidence | Next qualification |
 | --- | --- | --- |
 | Reliable transport | MT05 flow composed with session authentication, bounded credit and queues, ACK/retry behavior, durable replay and attempt journals | Current hardware timing, completed radio transfers and settled worker debt |
+| Connection fabric | Named services, interleaved ordered channels, bounded receive windows, FIN and RESET over one authenticated session | Physical multi-channel and messaging/HTTP acceptance on the exact release |
 | Radio adapters | Reusable exclusive serial-radio and Linux SX1262 workers; finite public service composition | Coordinated Lantern device runs with bounded disarm and rollback |
 | MCU DATA queue | Opt-in bounded ciphertext queue; one same-firmware LoRa pair improved startup-inclusive goodput by 16.48%, with every physical result settled | Repeated and reversed-order comparisons, loss/disconnect recovery, wider hardware and energy measurements |
 | Public resources | Three Alpha 4 SF5 files reached 3,149–3,192 B/s with independent whole-file verification; two earlier 100 kB files reached 1.95–2.03 kB/s and 250 kB, 500 kB and 1 MB files reached 2.111–2.230 kB/s | Sustained larger-file distribution, recovery, mixed-path coverage, field range and wider qualification |
@@ -287,6 +297,7 @@ A Lantern device service run needs Lantern's separately provisioned finite grant
 | `src/meshticulum/scheduler` | Admission, attempt settlement and medium budgeting |
 | `src/meshticulum/flow` | Accepted bounded reliable-flow and finite-port candidate |
 | `src/meshticulum/transport` | MTP1 messages, request/reply clients and sequential radio sessions |
+| `src/meshticulum/fabric` | MFP1 named services, multiplexed connections, flow control, half-close and reset |
 | `src/meshticulum/bench` | Authenticated frames, journals, reusable workers and public service composition |
 | `src/meshticulum/ip` | Authenticated TCP prototype, bounded stream budgets and replay state |
 | `src/meshticulum/resources` | Signed public packs, block exchange, verified cache and path policy |

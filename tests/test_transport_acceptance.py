@@ -79,6 +79,14 @@ def test_matching_endpoint_results_produce_one_acceptance_record():
     assert receipt["cleanup_completed"] is True
 
 
+def test_endpoint_firmware_identities_are_independently_bound():
+    client, server = records()
+    server["firmware_identity"] = "mtb1-different"
+    receipt = verify(client, server)
+    assert receipt["endpoints"][0]["firmware_identity"] == "mtb1-test"
+    assert receipt["endpoints"][1]["firmware_identity"] == "mtb1-different"
+
+
 @pytest.mark.parametrize(
     "field,value,code",
     [

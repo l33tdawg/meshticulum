@@ -4,8 +4,13 @@ For an application request/reply rather than a file, start with
 [`message_service.py`](message_service.py) and the
 [beta.1 transport guide](../docs/BETA1_TRANSPORT.md). It keeps one approved
 radio session open for both directions and exchanges bounded MTP1 messages
-through the unchanged reliable flow. It does not turn the radio into a TCP
-socket or provision a grant.
+through the unchanged reliable flow. The
+[MFP1 connection fabric](../docs/FABRIC.md) adds named services, interleaved
+ordered channels, flow-control windows, half-close and reset for messaging,
+RPC and HTTP-style applications. It is not transparent IP routing or a kernel
+socket, and it does not provision a grant. [`fabric_service.py`](fabric_service.py)
+is the corresponding radio entry point and uses the same checked grant and
+device lifecycle as [`message_service.py`](message_service.py).
 
 [`radio_file.py`](radio_file.py) composes the existing public SDK. It uses
 ChaCha20-Poly1305 DATA and ACK frames, durable nonce/replay state, durable attempt

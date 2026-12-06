@@ -49,15 +49,15 @@ def test_deployment_examples_create_a_paired_transport_grant(tmp_path):
         issued_epoch_us=1_000_000,
         duration_seconds=600,
         max_message_bytes=4096,
-        max_messages=8,
-        max_total_bytes=32768,
-        max_frames=512,
+        max_messages=128,
+        max_total_bytes=1_048_576,
+        max_frames=2048,
     )
     assert result["transport"] == {
         "protocol": "MTP1",
         "max_message_bytes": 4096,
-        "max_messages": 8,
-        "max_total_bytes": 32768,
+        "max_messages": 128,
+        "max_total_bytes": 1_048_576,
     }
     assert (output / "initiator" / "grant.json").is_file()
     assert (output / "responder" / "grant.json").is_file()
