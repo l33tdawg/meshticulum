@@ -8,6 +8,7 @@
 #define IRAM_ATTR
 inline uint64_t fake_time=1000000;
 inline void delay(unsigned ms) { fake_time+=ms*1000; }
+inline void delayMicroseconds(unsigned us) { fake_time+=us; }
 struct FakeSerial {
     std::deque<uint8_t> input;
     std::vector<uint8_t> bytes;

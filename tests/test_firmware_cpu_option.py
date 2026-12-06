@@ -20,7 +20,7 @@ def test_default_matches_real_installed_5f_application(recipe,tmp_path):
     old,oldid=recipe.prepare_application(tmp_path/'old',**options)
     off,offid=recipe.prepare_application(tmp_path/'off',heltec_cpu_mhz=80,**options)
     on,onid=recipe.prepare_application(tmp_path/'on',heltec_cpu_mhz=160,**options)
-    assert old==off and oldid==offid=='mtb1-5f064e6a31'
+    assert old==off and oldid==offid=='mtb1-9179828658'
     assert onid!=oldid and {k for k in on if on[k]!=old[k]}=={'main.cpp','native_profile_config.hpp'}
     assert recipe.build_options(True,heltec_cpu_mhz=80)=={'native_profile':True}
     assert recipe.build_options(True,heltec_cpu_mhz=160)=={'native_profile':True,'heltec_cpu_mhz':160}

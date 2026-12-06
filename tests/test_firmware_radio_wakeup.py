@@ -30,8 +30,16 @@ using TaskHandle_t=void*;
 using BaseType_t=int;
 constexpr int pdFALSE=0,pdTRUE=1;
 static TaskHandle_t radioServiceTask=nullptr;
-static unsigned notifications=0,gives=0,yields=0,takes=0,periodic=0,delays=0;
+    static unsigned notifications=0,gives=0,yields=0,takes=0,periodic=0,delays=0,micros=0;
 static bool higher=true;
+    static bool serialReady=true,armed=true,transmitting=false,resultPending=false;
+    struct Queue { bool queued() const {return true;} };
+    static Queue* burstQueue=nullptr;
+    static Queue queuedQueue;
+    static uint64_t burstNextStartUs=0;
+    static uint64_t fakeNowUs=0;
+    static uint64_t nowUs() {return fakeNowUs;}
+    static void delayMicroseconds(uint32_t us) {fakeNowUs+=us;++micros;}
 void vTaskNotifyGiveFromISR(TaskHandle_t task,BaseType_t* woke) {
  assert(task==radioServiceTask && task!=nullptr);++gives;++notifications;*woke=higher;
 }
@@ -51,6 +59,8 @@ int main() {
  higher=false;radioWake();assert(gives==2 && yields==1);
  waitForRadioOrTick();assert(takes==3 && periodic==1);
  waitForRadioOrTick();assert(takes==4 && periodic==2);
+     burstQueue=&queuedQueue;burstNextStartUs=fakeNowUs+500;
+     waitForRadioOrTick();assert(micros==1 && fakeNowUs==burstNextStartUs && takes==4);
 }
 '''
     cpp = tmp_path / 'wake.cpp'; exe = tmp_path / 'wake'

@@ -62,13 +62,6 @@ static void IRAM_ATTR radioWake() {
 #if MTBENCH_BURST_WAKE_HINT
 static void updateBurstWakeHint();
 #endif
-static void waitForRadioOrTick() {
-#if MTBENCH_BURST_WAKE_HINT
-    updateBurstWakeHint();
-#endif
-    if(radioServiceTask!=nullptr) ulTaskNotifyTake(pdTRUE,1);
-    else delay(1);
-}
 static mtbench::experimental::BootState burstBoot;
 static uint8_t boot[16]={}, profile[47]={}, previousPacket[255]={}, previousDigest[32]={};
 static uint64_t previousRequest=0, deadlineUs=0, startedUs=0, capUs=0;
@@ -222,6 +215,25 @@ static bool configureGfsk(const uint8_t* body,size_t size,bool fast=false) {
 }
 
 #include "burst_adapter.hpp"
+static void waitForRadioOrTick() {
+#if MTBENCH_BURST_WAKE_HINT
+    updateBurstWakeHint();
+#endif
+    // Preserve the one-millisecond service ceiling while avoiding a whole
+    // tick when the admitted queue is ready to start within the current tick.
+    // This does not shorten BURST_RX_US/BURST_REVERSE_US; it only waits with
+    // microsecond precision for an already committed start boundary.
+    if(radioServiceTask!=nullptr && serialReady && armed && !transmitting
+        && !resultPending && burstQueue && burstQueue->queued()) {
+        const uint64_t now=nowUs();
+        if(now<burstNextStartUs && burstNextStartUs-now<1000) {
+            delayMicroseconds(uint32_t(burstNextStartUs-now));
+            return;
+        }
+    }
+    if(radioServiceTask!=nullptr) ulTaskNotifyTake(pdTRUE,1);
+    else delay(1);
+}
 #if MTBENCH_BURST_WAKE_HINT
 #include "burst_wake_hint.hpp"
 static mtbench::experimental::BurstWakeHint burstWakeHint;

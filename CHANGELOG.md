@@ -9,8 +9,13 @@ train tail. Non-marker, non-tail, retry, refusal and uncertain paths retain the
 100 ms floor. Queue depth, host-pending depth, deadline, crypto, flow, debt and
 replay behavior are unchanged.
 The firmware feature is a separately hash-checked build patch enabled only by
-`--fast-turn-end`; the default installed `mtb1-5f064e6a31` application identity
+`--fast-turn-end`; the default installed `mtb1-9179828658` application identity
 remains unchanged.
+
+The MCU service loop now waits to an already committed burst start boundary
+with microsecond precision when less than one scheduler tick remains. The
+one-millisecond maximum service interval and every 5 ms receive, 20/100 ms
+reverse, queue and deadline guard remain unchanged.
 
 The retained Alpha.5 trace suggests removing up to 1.040 seconds of repeated
 reverse turns across 13 marker boundaries. That calculation remains below

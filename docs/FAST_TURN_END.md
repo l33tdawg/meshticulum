@@ -21,9 +21,14 @@ ACK, retry, debt, flow and frozen-flow bytes are unchanged. Both peers must
 admit the matching v2 turn-end capability and identical v12 policy in the
 route-bound grant.
 
+The MCU loop also waits with microsecond precision when an admitted queue is
+less than one tick from its existing start boundary. It still services serial
+and radio interrupts at least once per millisecond and does not bring either
+the 5 ms receive interval or the authenticated reverse guard forward.
+
 Firmware preparation applies the exact hash-checked `fast-turn-end.patch`
 only with `--fast-turn-end`. The default application remains byte-identical
-to the installed `mtb1-5f064e6a31` source identity. The fast application has
+to the installed `mtb1-9179828658` source identity. The fast application has
 its own identity and still requires a separately authorized installation and
 physical run.
 

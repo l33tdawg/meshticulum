@@ -18,8 +18,8 @@ def test_fast_turn_patch_is_exact_and_changes_only_burst_adapter(recipe, tmp_pat
     base, base_id = recipe.prepare_application(tmp_path / "base", **OPTIONS)
     fast, fast_id = recipe.prepare_application(
         tmp_path / "fast", fast_turn_end=True, **OPTIONS)
-    assert base_id == "mtb1-5f064e6a31"
-    assert fast_id != base_id
+    assert base_id == "mtb1-9179828658"
+    assert fast_id == "mtb1-ec9c9d2178"
     assert {
         name for name in fast if fast[name] != base[name]
     } == {"burst_adapter.hpp"}
