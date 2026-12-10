@@ -1,5 +1,6 @@
 """Shared radio endpoint lifecycle order; no device or RF access."""
 
+import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -20,7 +21,9 @@ class Resource:
 
 
 class Profile:
-    pass
+    def encode(self, *, board_id):
+        assert board_id == 1
+        return b"profile"
 
 
 def args(tmp_path):
@@ -47,18 +50,34 @@ def install_fakes(monkeypatch, events, *, arm_error=None):
 
     class Worker:
         def __init__(self, _transport):
-            pass
+            self.channel = SimpleNamespace(monotonic=lambda: 1.0)
+            self.identity = "identity"
+            self.fenced = False
+            self.journal = None
+            self.profile = None
+            self.authorize = None
+            self.deadline = None
 
         def discover(self, **_kwargs):
             return SimpleNamespace(boot=b"b" * 16)
 
         def arm(self, **_kwargs):
             events.append("arm")
+            self.journal = _kwargs["journal"]
+            self.profile = _kwargs["profile"]
+            self.authorize = _kwargs["authorize"]
+            self.deadline = _kwargs["authority_deadline"]
             if arm_error is not None:
                 raise arm_error
 
         def disarm(self):
             events.append("disarm")
+
+        def receive(self, _timeout):
+            return None
+
+        def transmit(self, _packet):
+            return None
 
     class Journal(Resource):
         def __init__(self, *_args, **_kwargs):
@@ -84,8 +103,16 @@ def install_fakes(monkeypatch, events, *, arm_error=None):
                 "schema": "meshticulum.transport-session.v1",
             }).encode()
             self.profile = Profile()
-            self.grant = SimpleNamespace(digest=b"g" * 32)
+            self.grant = SimpleNamespace(
+                digest=b"g" * 32,
+                session=SimpleNamespace(
+                    session_id=hashlib.sha256(
+                        str(_args[0]).encode()
+                    ).digest()[:16],
+                ),
+            )
             self.local_peer = object()
+            self.data_burst_policy = None
             self.operation_limits = SimpleNamespace(
                 attempts=4,
                 estimated_airtime_us=4000,
@@ -162,6 +189,37 @@ def test_partial_arm_still_disarms_before_journal_close(tmp_path, monkeypatch):
         "disarm",
         "close:store",
         "close:journal",
+        "close:authority",
+        "close:owner",
+        "close:transport",
+    ]
+
+
+def test_shared_sessions_open_one_worker_and_close_once(tmp_path, monkeypatch):
+    events = []
+    install_fakes(monkeypatch, events)
+    first = args(tmp_path / "a")
+    second = args(tmp_path / "b")
+    first.grant_directory = tmp_path / "a" / "grant"
+    second.grant_directory = tmp_path / "b" / "grant"
+
+    with radio_endpoint.open_shared_sessions([first, second]) as runtimes:
+        assert len(runtimes) == 2
+        assert runtimes[0].shared_medium is runtimes[1].shared_medium
+        assert events == ["arm"]
+        events.append("body")
+
+    assert events == [
+        "arm",
+        "body",
+        "close:session",
+        "close:session",
+        "disarm",
+        "close:store",
+        "close:journal",
+        "close:store",
+        "close:journal",
+        "close:authority",
         "close:authority",
         "close:owner",
         "close:transport",

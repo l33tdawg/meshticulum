@@ -13,6 +13,7 @@ from meshticulum.bench.hat_worker import journal_binding as hat_binding
 from meshticulum.bench.linux_hat import LinuxHAT
 from meshticulum.bench.serial_port import ExclusiveSerial
 from meshticulum.bench.serial_worker import journal_binding
+from meshticulum.bench.shared_worker import SharedRadioMedium
 from meshticulum.bench.state import SessionStore
 from meshticulum.bench.wire import SessionCipher
 from meshticulum.transport import MessageSession
@@ -202,6 +203,199 @@ def open_session(args):
             worker=worker,
             session=session,
         )
+
+
+@contextmanager
+def open_shared_sessions(args_list):
+    """Open multiple authenticated sessions over one shared USB radio.
+
+    Each grant retains its own authority, journal and wire replay store. The
+    physical radio owns one exclusive serial transport and one ARM lease; the
+    shared medium routes receive frames by their authenticated session ID.
+    """
+    args_list = tuple(args_list)
+    base.require(
+        len(args_list) >= 2
+        and all(args.interface == "usb" for args in args_list)
+        and len({args.device for args in args_list}) == 1
+        and len({args.usb_serial for args in args_list}) == 1
+        and len({args.event_complete_inventory for args in args_list}) == 1,
+        "shared_radio_requires_one_usb_device",
+    )
+    with ExitStack() as stack:
+        first = args_list[0]
+        transport = ExclusiveSerial(first.device, usb_serial=first.usb_serial)
+        stack.callback(transport.close)
+        owner = stack.enter_context(
+            _OwnerContext(
+                base.HeldHardware(
+                    transport,
+                    by_id=first.device,
+                    usb_serial=first.usb_serial,
+                    event_complete_inventory=first.event_complete_inventory,
+                )
+            )
+        )
+
+        plans = []
+        authorities = []
+        journals = []
+        stores = []
+        profiles = []
+        for args in args_list:
+            raw = base.read_file(
+                args.grant_directory / "grant.json",
+                16384,
+                pin=args.grant_sha256,
+                private=True,
+            )
+            plan = json.loads(raw)
+            base.require(
+                plan.get("schema") == "meshticulum.transport-session.v1",
+                "message_service_requires_transport_grant",
+            )
+            modem = base.plan_modem(plan)
+            radio_admission = admission(args.admission, args.admission_sha256, modem)
+            version = base.firmware_identity(
+                args.firmware_source,
+                args.firmware_source_sha256,
+            )
+            profile_cls = base.modem_classes(modem)[0]
+            authority = stack.enter_context(
+                _CloseContext(
+                    RunAuthority(
+                        args.grant_directory,
+                        expected_unit=args.unit,
+                        host_boot_id=base.host_boot(),
+                        clock=base.clock,
+                        owner_probe=owner.current,
+                        radio_admission=radio_admission,
+                    )
+                )
+            )
+            base.require(
+                authority.plan_bytes == raw and authority.application_live(),
+                "message_service_authority_changed",
+            )
+            base.require(
+                type(authority.profile) is profile_cls,
+                "message_service_profile_mismatch",
+            )
+            plans.append((raw, plan, modem, version, profile_cls))
+            authorities.append(authority)
+            profiles.append(authority.profile)
+
+        base.require(
+            len({profile.encode(board_id=1) for profile in profiles}) == 1,
+            "shared_sessions_require_identical_radio_profile",
+        )
+        base.require(
+            len({item[3] for item in plans}) == 1,
+            "shared_sessions_require_identical_firmware",
+        )
+        base.require(
+            all(authority.data_burst_policy is None for authority in authorities),
+            "shared_sessions_require_nonburst_policy",
+        )
+        worker = base.modem_classes(plans[0][2])[2](transport)
+        identity = worker.discover(
+            expected_board_id=1,
+            expected_version=plans[0][3],
+        )
+        for index, (args, (raw, plan, modem, version, profile_cls)) in enumerate(
+            zip(args_list, plans)
+        ):
+            binding = journal_binding(
+                authorities[index].grant.digest,
+                identity,
+                profiles[index],
+            )
+            limits = authorities[index].operation_limits
+            journal = stack.enter_context(
+                _CloseContext(
+                    AttemptJournal(
+                        args.grant_directory / "attempts.db",
+                        binding=binding,
+                        max_attempts=limits.attempts,
+                        max_airtime_us=limits.estimated_airtime_us,
+                        create=True,
+                        request_clock=lambda: base.clock()[0],
+                    )
+                )
+            )
+            journals.append(journal)
+            stores.append(
+                stack.enter_context(
+                    _CloseContext(
+                        SessionStore(
+                            args.grant_directory / "wire.db",
+                            authorities[index].grant,
+                            authorities[index].local_peer,
+                            boot_id=base.host_boot(),
+                            clock=base.clock,
+                            create=True,
+                        )
+                    )
+                )
+            )
+
+        medium = SharedRadioMedium(worker)
+        proxies = []
+        for index, authority in enumerate(authorities):
+            proxies.append(
+                medium.attach(
+                    session_id=authority.grant.session.session_id,
+                    journal=journals[index],
+                    profile=profiles[index],
+                    authorize=authority.application_live,
+                    deadline=authority.deadlines.application_deadline_monotonic,
+                )
+            )
+        medium.activate(
+            profile=profiles[0],
+            context_digest=authorities[0].grant.digest,
+            journal=journals[0],
+            authorize=owner.current,
+            deadline=max(
+                authority.deadlines.application_deadline_monotonic
+                for authority in authorities
+            ),
+        )
+        stack.callback(medium.close)
+
+        sessions = []
+        for index, args in enumerate(args_list):
+            authority = authorities[index]
+            cipher = SessionCipher(authority.grant, authority.local_peer, stores[index])
+            session = stack.enter_context(
+                _CloseContext(
+                    MessageSession(
+                        authority,
+                        proxies[index],
+                        cipher,
+                        journals[index],
+                        clock=base.clock,
+                    )
+                )
+            )
+            sessions.append(session)
+
+        yield [
+            SimpleNamespace(
+                raw=plans[index][0],
+                plan=plans[index][1],
+                modem=plans[index][2],
+                version=plans[index][3],
+                owner=owner,
+                authority=authorities[index],
+                journal=journals[index],
+                store=stores[index],
+                worker=proxies[index],
+                session=sessions[index],
+                shared_medium=medium,
+            )
+            for index in range(len(args_list))
+        ]
 
 
 def pump_session(runtime):

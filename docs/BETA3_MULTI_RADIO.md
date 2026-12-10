@@ -1,20 +1,31 @@
-# Beta.3 multi-radio mesh relay
+# Beta.3 shared-radio mesh relay
 
 Beta.2 proved direct routed IPv4/IPv6 over one authenticated A-B radio link.
 Beta.3 adds the relay runtime needed for a physical A-B-C path: one Meshticulum
 node can now forward packets and route advertisements between multiple admitted
 radio peers.
 
-## Why the relay needs more than software
+## One radio, multiple authenticated peers
 
-The current radio transport owns one exclusive radio/session grant at a time.
-A relay with two neighbours therefore needs two independent radio devices, for
-example two USB radios or one qualified HAT plus one USB radio. Beta.3 does not
-pretend that one radio can run two concurrent pairwise sessions.
+A relay does not require two physical radios. The radio is half-duplex, so a
+shared-radio relay time-shares its one radio between authenticated neighbours:
+the host keeps a separate authority, journal and replay store for each pairwise
+session, and the shared worker switches transmit context between links. Incoming
+frames are demultiplexed by their pairwise session ID before any session-specific
+authentication or replay state runs.
 
-This is the immediate hardware gate: Units A and B currently expose one radio
-each, Unit C is not reachable for management, and no third radio is attached to
-the management host.
+This is time-division sharing, not simultaneous radio operation. Two sessions
+cannot transmit at once, and every peer consumes the same half-duplex airtime.
+The relay therefore trades aggregate concurrency for shared deployment: packets
+remain separately authenticated and replay-protected, but added peers can
+increase latency and queueing pressure.
+
+The source candidate still supports manifests with independent radio devices
+when that hardware is available, but one shared USB radio is the intended
+single-radio mesh path. Units A and B currently expose one radio each; Unit C is
+still not reachable for management. Physical time-sharing has not yet passed
+acceptance. The missing physical node remains the hardware gate, not a second
+radio on B.
 
 ## Multi-peer runtime
 
@@ -42,8 +53,10 @@ firmware identity.
 
 Start from
 [`examples/beta3/peers-relay-b.example.json`](../examples/beta3/peers-relay-b.example.json).
-Replace every path, digest, device and serial. The two peers must use distinct
-physical radio identities.
+Replace every path and digest. For a single-radio relay, both peers use the same
+USB device and serial identity; for an optional multi-radio relay, use distinct
+radio identities. All peers sharing one radio must also use the same firmware
+and radio profile.
 
 Each peer may declare `mtu` from 1280 through 1500. The default is 1500.
 Advertised leaf routes are clamped at each relay hop, and the selected path
@@ -197,9 +210,11 @@ The verifier requires three distinct units, IPv4 and IPv6 leaf addresses,
 distinct 1500/1280 link MTUs, dynamic learned prefixes in both directions,
 kernel route MTUs matching the relay path, PMTU errors from each leaf in both
 families, successful bidirectional ping/TCP/HTTP/message probes in both
-families, direct-link packet counters, relay forwarding and clean closure. It
-is a local consistency check; it does not independently prove that the paths
-used RF rather than a test adapter.
+families, direct-link packet counters, relay forwarding and clean closure. A
+`shared_usb` record must also show the same hashed USB identity for both
+authenticated peers; `independent_usb` must show two distinct identities. It is
+a local consistency check; it does not independently prove that the paths used
+RF rather than a test adapter.
 
 ## Source-only reproduction before hardware
 

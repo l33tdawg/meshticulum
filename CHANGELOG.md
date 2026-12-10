@@ -1,12 +1,15 @@
 # Release notes
 
-## 1.0.0-beta.3 — multi-radio relay source candidate
+## 1.0.0-beta.3 — shared-radio relay source candidate
 
 - `MeshRouteRuntime` coordinates forwarding and route advertisement across
-  multiple independent authenticated radio links;
+  multiple authenticated peers on one shared half-duplex USB radio or across
+  independent radio links;
 - an owner-private peer manifest binds each link to its grant, admission,
-  firmware identity and exclusive USB/HAT radio;
-- `examples/ip_radio_multi_service.py` runs a multi-radio TUN relay;
+  firmware identity and USB/HAT radio, including managed reuse of one USB
+  device when every peer uses the same profile and firmware;
+- `examples/ip_radio_multi_service.py` runs a multi-peer TUN relay and
+  time-shares one USB worker across its pairwise authenticated sessions;
 - link removal withdraws routes learned through that link and republishes
   surviving routes to other peers;
 - MRTA v2 carries path MTU across relay hops, with v1 read compatibility;
@@ -18,11 +21,12 @@
   packets fail closed at the router boundary;
 - the source A-B-C demo performs IPv4 and IPv6 forwarding, withdrawal and
   reconnect recovery;
-- `tools/verify_mesh_radio_acceptance.py` correlates A, relay and C records.
+- `tools/verify_mesh_radio_acceptance.py` correlates A, relay and C records,
+  including the expected shared or independent hashed radio identities.
 
 This remains a source candidate. Physical A-B-C forwarding, sustained
-loss/restart, fragmentation/PMTU behavior and a third reachable radio remain
-open.
+loss/restart, fragmentation/PMTU behavior, physical single-radio sharing and a
+third reachable node remain open.
 
 ## 1.0.0-beta.2 (`1.0.0b2`) — 2026-12-06
 

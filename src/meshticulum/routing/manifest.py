@@ -1,4 +1,4 @@
-"""Bounded peer manifest for one local multi-radio mesh node."""
+"""Bounded peer manifest for one local single- or multi-radio mesh node."""
 
 from dataclasses import dataclass
 import hashlib
@@ -217,11 +217,20 @@ class PeerManifest:
             "mesh_peer_units_differ",
         )
         usb = [peer for peer in self.peers if peer.interface == "usb"]
-        require(
-            len({peer.device for peer in usb}) == len(usb)
-            and len({peer.usb_serial for peer in usb}) == len(usb),
-            "duplicate_mesh_peer_radio",
-        )
+        if usb:
+            devices = {peer.device for peer in usb}
+            serials = {peer.usb_serial for peer in usb}
+            shared = len(devices) == len(serials) == 1
+            independent = len(devices) == len(serials) == len(usb)
+            require(
+                independent or (len(usb) == len(self.peers) and shared),
+                "duplicate_mesh_peer_radio_identity",
+            )
+            if shared and len(usb) == len(self.peers):
+                require(
+                    len({peer.event_complete_inventory for peer in usb}) == 1,
+                    "shared_mesh_peer_hardware_options_differ",
+                )
         _digest(self.sha256, "invalid_mesh_peer_manifest_digest")
 
     @classmethod
@@ -249,10 +258,23 @@ class PeerManifest:
             actual,
         )
 
+    @property
+    def radio_mode(self):
+        usb = [peer for peer in self.peers if peer.interface == "usb"]
+        if len(usb) == len(self.peers):
+            if (
+                len({peer.device for peer in usb}) == 1
+                and len({peer.usb_serial for peer in usb}) == 1
+            ):
+                return "shared_usb"
+            return "independent_usb"
+        return "mixed"
+
     def snapshot(self):
         return {
             "schema": SCHEMA,
             "sha256": self.sha256,
+            "radio_mode": self.radio_mode,
             "peers": [peer.snapshot() for peer in self.peers],
         }
 

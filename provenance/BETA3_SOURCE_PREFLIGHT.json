@@ -102,7 +102,7 @@
     "other_ssh_host": "192.168.51.196 is a separate SSH host and accepts none of the known Lantern identities",
     "unused_hat_devices": "no /dev/spidev* on Unit A or Unit B",
     "management_host_radios": "no attached third USB radio",
-    "conclusion": "A physical A-B-C relay needs a reachable Unit C and a second independent admitted radio on the relay; neither is currently available"
+    "conclusion": "The shared-radio relay path requires one radio on the relay plus a reachable Unit C; Unit C is currently unavailable"
   },
   "not_claimed": [
     "physical three-radio A-B-C forwarding",

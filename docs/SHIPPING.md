@@ -13,11 +13,11 @@ diagnostics, TCP/HTTP traffic and clean teardown over authenticated LoRa. The
 [direct deployment runbook](BETA2_DEPLOYMENT.md) is the supported operator
 path. Physical A-B-C forwarding is not part of the beta.2 claim.
 
-The unreleased **Meshticulum 1.0.0b3** source candidate adds the multi-radio
-relay runtime, owner-private peer manifests, withdrawal/reconnect handling and
+The unreleased **Meshticulum 1.0.0b3** source candidate adds the multi-peer
+shared-radio relay runtime, owner-private peer manifests, withdrawal/reconnect handling and
 mixed-link path-MTU propagation needed for physical A-B-C work. It is not the
-current package release. Publication requires a relay with two independent
-admitted radios, working management access to the third node, physical
+current package release. Publication requires three reachable nodes, working
+management access to the third node, physical
 bidirectional forwarding and retained application evidence through the complete
 route. Synthetic endpoint records do not close that gate.
 
@@ -136,8 +136,8 @@ checksum and owner-approval sequence.
 
 ### 7. Physical multi-hop routing — next release blocker
 
-Prove the beta.3 relay on three reachable nodes with two independent radios on
-the relay:
+Prove the beta.3 relay on three reachable nodes using either one shared radio
+or multiple independent radios on the relay:
 
 - authenticated IPv4 and IPv6 forwarding in both directions;
 - kernel ping, TCP, messaging and HTTP through the complete route;
@@ -149,7 +149,7 @@ the relay:
 
 The physical topology cannot be replaced by the loopback source harness or the
 three-record consistency verifier. See
-[Beta.3 multi-radio relay](BETA3_MULTI_RADIO.md).
+[Beta.3 shared-radio relay](BETA3_MULTI_RADIO.md).
 
 ## Stop doing
 

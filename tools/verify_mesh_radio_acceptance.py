@@ -153,6 +153,7 @@ def load_relay(value):
         "meshticulum_version",
         "node_id",
         "manifest_sha256",
+        "radio_mode",
         "tun_name",
         "tun_mtu",
         "fabric_service",
@@ -171,6 +172,10 @@ def load_relay(value):
         "invalid_mesh_relay_record",
     )
     require(value["dynamic_routes"] is True, "mesh_relay_dynamic_routes_required")
+    require(
+        value["radio_mode"] in {"shared_usb", "independent_usb", "mixed"},
+        "invalid_mesh_relay_radio_mode",
+    )
     require(value["close_complete"] is True, "mesh_relay_close_incomplete")
     require(value["cleanup_completed"] is True, "mesh_relay_cleanup_missing")
     require(sha(value["manifest_sha256"]), "invalid_mesh_manifest_digest")
@@ -201,6 +206,7 @@ def load_relay(value):
         require(
             type(peer) is dict
             and peer.get("role") == "responder"
+            and peer.get("interface") in {"usb", "hat"}
             and peer.get("disconnected") is False
             and peer.get("data_channel", {}).get("state") == "closed"
             and peer.get("route_channel", {}).get("state") == "closed"
@@ -212,6 +218,40 @@ def load_relay(value):
             and type(peer.get("link_mtu")) is int
             and 1280 <= peer["link_mtu"] <= 1500,
             "invalid_mesh_relay_peer",
+        )
+        if peer["interface"] == "usb":
+            require(
+                sha(peer.get("device_identity_sha256")),
+                "invalid_mesh_relay_usb_identity",
+            )
+        else:
+            require(
+                peer.get("device_identity_sha256") is None,
+                "invalid_mesh_relay_hat_identity",
+            )
+    usb_identities = {
+        peer["device_identity_sha256"]
+        for peer in value["peers"]
+        if peer["interface"] == "usb"
+    }
+    mode = value["radio_mode"]
+    if mode == "shared_usb":
+        require(
+            all(peer["interface"] == "usb" for peer in value["peers"])
+            and len(usb_identities) == 1,
+            "mesh_relay_shared_radio_identity_mismatch",
+        )
+    elif mode == "independent_usb":
+        require(
+            all(peer["interface"] == "usb" for peer in value["peers"])
+            and len(usb_identities) == 2,
+            "mesh_relay_independent_radio_identity_mismatch",
+        )
+    else:
+        require(
+            any(peer["interface"] == "usb" for peer in value["peers"])
+            and any(peer["interface"] == "hat" for peer in value["peers"]),
+            "invalid_mesh_relay_mixed_radio_identity",
         )
     return value
 
@@ -428,12 +468,13 @@ def verify(left, relay, right, left_application, right_application):
     )
     require(relay["route_service"] == "mrta", "mesh_route_service_not_mrta")
     return {
-        "schema": "meshticulum.mesh-radio-acceptance.v4",
+        "schema": "meshticulum.mesh-radio-acceptance.v5",
         "status": "passed",
         "verification_scope": "three_record_local_consistency_only",
         "verified_at_epoch": int(time.time()),
         "package_version": relay["meshticulum_version"],
         "relay_node_id": relay["node_id"],
+        "relay_radio_mode": relay["radio_mode"],
         "manifest_sha256": relay["manifest_sha256"],
         "topology": {
             "left_link_id": left_peer["link_id"],

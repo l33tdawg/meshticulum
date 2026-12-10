@@ -46,6 +46,7 @@ def test_peer_manifest_accepts_two_independent_radios():
         expected_sha256=hashlib.sha256(raw).hexdigest(),
     )
     assert [peer.link_id for peer in manifest.peers] == ["to-a", "to-c"]
+    assert manifest.radio_mode == "independent_usb"
     assert manifest.sha256 == hashlib.sha256(raw).hexdigest()
 
 
@@ -54,7 +55,85 @@ def test_peer_manifest_refuses_duplicate_radio_identity():
     value["peers"][1]["device"] = value["peers"][0]["device"]
     value["peers"][1]["usb_serial"] = value["peers"][0]["usb_serial"]
     raw = encoded(value)
-    with pytest.raises(TransportError, match="duplicate_mesh_peer_radio"):
+    manifest = PeerManifest.from_bytes(
+        raw,
+        expected_sha256=hashlib.sha256(raw).hexdigest(),
+    )
+    assert manifest.radio_mode == "shared_usb"
+    assert len({peer.device for peer in manifest.peers}) == 1
+    assert len({peer.usb_serial for peer in manifest.peers}) == 1
+
+
+def test_peer_manifest_accepts_mixed_usb_hat_links():
+    value = document()
+    value["peers"][1] = {
+        "link_id": "to-c",
+        "grant_directory": "/secure/to-c",
+        "grant_sha256": "3" * 64,
+        "admission": "/secure/admission.json",
+        "admission_sha256": "2" * 64,
+        "firmware_source": "/secure/firmware.json",
+        "firmware_source_sha256": "4" * 64,
+        "unit": "relay-b",
+        "interface": "hat",
+        "hat_spi_hz": 4000000,
+    }
+    raw = encoded(value)
+    manifest = PeerManifest.from_bytes(
+        raw,
+        expected_sha256=hashlib.sha256(raw).hexdigest(),
+    )
+    assert manifest.radio_mode == "mixed"
+
+
+def test_peer_manifest_refuses_conflicting_shared_radio_serials():
+    value = document()
+    value["peers"][1]["device"] = value["peers"][0]["device"]
+    value["peers"][1]["usb_serial"] = "serial-different"
+    raw = encoded(value)
+    with pytest.raises(TransportError, match="duplicate_mesh_peer_radio_identity"):
+        PeerManifest.from_bytes(
+            raw,
+            expected_sha256=hashlib.sha256(raw).hexdigest(),
+        )
+
+
+def test_peer_manifest_refuses_conflicting_shared_radio_options():
+    value = document()
+    value["peers"][1]["device"] = value["peers"][0]["device"]
+    value["peers"][1]["usb_serial"] = value["peers"][0]["usb_serial"]
+    value["peers"][1]["event_complete_inventory"] = True
+    raw = encoded(value)
+    with pytest.raises(
+        TransportError,
+        match="shared_mesh_peer_hardware_options_differ",
+    ):
+        PeerManifest.from_bytes(
+            raw,
+            expected_sha256=hashlib.sha256(raw).hexdigest(),
+        )
+
+
+def test_peer_manifest_refuses_duplicate_usb_identity_in_mixed_mode():
+    value = document()
+    value["peers"][1] = {
+        "link_id": "to-d",
+        "grant_directory": "/secure/to-d",
+        "grant_sha256": "4" * 64,
+        "admission": "/secure/admission.json",
+        "admission_sha256": "2" * 64,
+        "firmware_source": "/secure/firmware.json",
+        "firmware_source_sha256": "3" * 64,
+        "unit": "relay-b",
+        "interface": "hat",
+        "hat_spi_hz": 4000000,
+    }
+    value["peers"].append(
+        peer("to-e", value["peers"][0]["device"])
+    )
+    value["peers"][2]["usb_serial"] = value["peers"][0]["usb_serial"]
+    raw = encoded(value)
+    with pytest.raises(TransportError, match="duplicate_mesh_peer_radio_identity"):
         PeerManifest.from_bytes(
             raw,
             expected_sha256=hashlib.sha256(raw).hexdigest(),
