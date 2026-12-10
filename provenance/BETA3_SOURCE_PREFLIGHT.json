@@ -108,6 +108,73 @@
     "management_host_radios": "no attached third USB radio",
     "conclusion": "The shared-radio relay path requires one radio on the relay plus a reachable Unit C; Unit C is currently unavailable"
   },
+  "hardware_staging": {
+    "rechecked_at": "2026-12-10T11:58:07Z",
+    "candidate_wheel_sha256": "0c1154cc6c744c0d0cf96876597ad315c1649fa55b7d9551144d19367cb948f4",
+    "radio_profile_sha256": "1389e1cd484d647066d755e3b195e894c2c7b8f1250c1e9fbc240a806a1cdc81",
+    "unit_a": {
+      "hostname": "sage-lantern-a",
+      "address": "192.168.51.27",
+      "host_boot_id_sha256": "797defc45be1393a4d5029b217c00cb7b90113a8feb448e028dccbf1b5860c9b",
+      "usb_serial_sha256": "1c5dfafb682169b4f18a3cbbebe9ef7ef87f616b9fc08ba9d33683746bfe6d7c",
+      "firmware_identity": "mtb1-86f7307b7c",
+      "beta3_wheel_installed": true,
+      "shared_radio_module_imported": true,
+      "packaged_application_probe": {
+        "status": "passed",
+        "cases": 8
+      },
+      "node_config_sha256": "36f843b0be2c391aa3929e83c33fe5a16a61fa94408bb32d5d3c89696c50941d",
+      "admission_sha256": "e63f6d2753a34a7f9db98b5716e14b36fffcb7bc5a4da9a21de0bf51d332ac80",
+      "firmware_source_sha256": "6709ad7b30ad419bfd8f25798c188997ab3dff2fc0751ddbe841a2eca96ec1c6"
+    },
+    "unit_b": {
+      "hostname": "rock-5b-plus",
+      "address": "192.168.51.96",
+      "host_boot_id_sha256": "7279dae6a901463ddef9f1e0fa146e04263ba3db99593065e3b333a60e5cade3",
+      "usb_serial_sha256": "7afd71f4d9eb73902fef3df5ec702523610062b9f9247588cc0402b79a11550f",
+      "firmware_identity": "mtb1-ec9c9d2178",
+      "beta3_wheel_installed": true,
+      "shared_radio_module_imported": true,
+      "packaged_application_probe": {
+        "status": "passed",
+        "cases": 8
+      },
+      "node_config_sha256": "3a3b0cb6a713759534921189384bc07c1de921b9389b472ad4854b13972716b4",
+      "admission_sha256": "e63f6d2753a34a7f9db98b5716e14b36fffcb7bc5a4da9a21de0bf51d332ac80",
+      "firmware_source_sha256": "f38164623d0d0886c00975f0e4e9c92060a552cfecefc54cb187e73ea1e34f4f"
+    },
+    "staged_topology": {
+      "node_a_config_sha256": "36f843b0be2c391aa3929e83c33fe5a16a61fa94408bb32d5d3c89696c50941d",
+      "relay_b_config_sha256": "3a3b0cb6a713759534921189384bc07c1de921b9389b472ad4854b13972716b4",
+      "node_c_config_sha256": "0fd5889688aa2fff257f8b2ce678ff957c9e55da3af63fb7e2713a58bbd312f9",
+      "normal_addresses": "10.44.0.1/10.44.0.2/10.44.0.3 and fd44::a/fd44::b/fd44::c",
+      "pmtu_probe_addresses": "10.45.0.1/10.45.0.3 and fd45::a/fd45::c",
+      "relay_tun_mtu": 1500,
+      "a_b_link_mtu": 1500,
+      "b_c_link_mtu": 1280
+    },
+    "fresh_grants": {
+      "a_b_and_b_c_minted": false,
+      "reason": "A grant is valid for at most 1200 seconds; Unit C must first expose its current boot ID and radio identity so both paired grants can be minted for the same run"
+    },
+    "unit_c": {
+      "status": "unreachable",
+      "checks": [
+        "192.168.51.51: two ICMP probes, zero replies",
+        "192.168.51.51: no ARP entry",
+        "192.168.51.0/24 host scan: A at .27 and B at .96, no confirmed third Lantern node",
+        "192.168.50.0/24 scan from Unit A: only Unit A at .103",
+        "mDNS service scan: no Lantern-specific service"
+      ],
+      "required_to_resume": [
+        "reachable management address",
+        "current /proc/sys/kernel/random/boot_id",
+        "USB or HAT radio interface and exact firmware identity",
+        "physical antenna and MY regional admission confirmation"
+      ]
+    }
+  },
   "not_claimed": [
     "physical three-node A-B-C forwarding using one shared radio on the relay",
     "physical shared-radio time-sharing under contention, sustained traffic or restart",
