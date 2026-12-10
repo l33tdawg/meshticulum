@@ -53,6 +53,15 @@ def _peer_args(peer):
     )
 
 
+def _shared_radio(endpoint_args):
+    return (
+        len(endpoint_args) > 1
+        and all(args.interface == "usb" for args in endpoint_args)
+        and len({args.device for args in endpoint_args}) == 1
+        and len({args.usb_serial for args in endpoint_args}) == 1
+    )
+
+
 @dataclass(slots=True)
 class PeerState:
     spec: object
@@ -457,6 +466,7 @@ def _run(args, config, manifest, states):
             "meshticulum_version": __version__,
             "node_id": config.node_id.hex(),
             "manifest_sha256": manifest.sha256,
+            "radio_mode": manifest.radio_mode,
             "tun_name": tun.name,
             "tun_mtu": args.mtu,
             "fabric_service": args.fabric_service,
@@ -488,14 +498,20 @@ def run(args):
     )
     with ExitStack() as stack:
         states = []
-        for peer in manifest.peers:
-            endpoint_args = _peer_args(peer)
-            runtime = stack.enter_context(
-                radio_endpoint.open_session(endpoint_args)
+        endpoint_args = [_peer_args(peer) for peer in manifest.peers]
+        if _shared_radio(endpoint_args):
+            runtimes = stack.enter_context(
+                radio_endpoint.open_shared_sessions(endpoint_args)
             )
+        else:
+            runtimes = [
+                stack.enter_context(radio_endpoint.open_session(args))
+                for args in endpoint_args
+            ]
+        for peer, args, runtime in zip(manifest.peers, endpoint_args, runtimes):
             states.append(PeerState(
                 peer,
-                endpoint_args,
+                args,
                 runtime,
                 _remote_peer(runtime),
                 None,

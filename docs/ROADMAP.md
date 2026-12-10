@@ -46,7 +46,7 @@ The next route milestone still requires:
 See [Beta.2 IP routing](BETA2_IP_ROUTING.md) for the protocol and remaining
 qualification gates.
 
-## Beta.3 multi-radio relay — source candidate
+## Beta.3 shared-radio relay — source candidate
 
 Beta.3 adds the relay runtime required for a routed mesh beyond the direct
 A-B pair:
@@ -66,15 +66,16 @@ A-B pair:
   point.
 
 This is deliberately a source candidate, not a published beta.3 release. The
-current hardware set has one radio on each of A and B, while the relay needs a
-second independently admitted radio on B; Unit C also needs working management
-access. Publication waits for physical A-B-C ping in both directions,
+current hardware set has one radio on each of A and B. The shared-radio source
+path lets B time-share its single radio between authenticated peers, so the
+remaining hardware gate is working management access to Unit C. Publication
+waits for physical A-B-C ping in both directions,
 TCP/messaging/HTTP through B, sustained loss and restart recovery, mixed-MTU
 PMTU behavior, exact endpoint evidence and reproducible release artifacts.
 Source tests, the loopback topology and synthetic endpoint records do not close
 that gate.
 
-See [Beta.3 multi-radio relay](BETA3_MULTI_RADIO.md) for the operator shape,
+See [Beta.3 shared-radio relay](BETA3_MULTI_RADIO.md) for the operator shape,
 source reproduction and retained preflight.
 
 Alpha.6 has two independent verified 65,536-byte LoRa results at

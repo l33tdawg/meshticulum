@@ -77,6 +77,8 @@ def records():
             "generation": session * 32,
             "packets_sent_to_fabric": sent,
             "packets_received_from_fabric": received,
+            "interface": "usb",
+            "device_identity_sha256": "6" * 64,
             "link_mtu": mtu,
             "disconnected": False,
             "data_channel": {"state": "closed", "reason": None},
@@ -90,6 +92,7 @@ def records():
         "meshticulum_version": "1.0.0b3",
         "node_id": "b" * 64,
         "manifest_sha256": "5" * 64,
+        "radio_mode": "shared_usb",
         "tun_name": "mtc0",
         "tun_mtu": 1500,
         "fabric_service": "mrt1",
@@ -205,9 +208,11 @@ def verify_records(tmp_path, left, relay, right, left_application=None, right_ap
 
 def test_three_record_mesh_acceptance_passes(tmp_path):
     receipt = verify_records(tmp_path, *records())
+    assert receipt["schema"] == "meshticulum.mesh-radio-acceptance.v5"
     assert receipt["status"] == "passed"
     assert receipt["topology"]["left_unit"] == "unit-a"
     assert receipt["relay_forwarded_packets"] == 16
+    assert receipt["relay_radio_mode"] == "shared_usb"
 
 
 def test_three_record_mesh_acceptance_rejects_packet_mismatch(tmp_path):
@@ -286,3 +291,17 @@ def test_three_record_mesh_acceptance_requires_correct_application_units(tmp_pat
             left_application,
             right_application,
         )
+
+
+def test_three_record_mesh_acceptance_requires_one_shared_radio_identity(tmp_path):
+    left, relay, right = records()
+    relay["peers"][1]["device_identity_sha256"] = "7" * 64
+    with pytest.raises(SystemExit, match="mesh_relay_shared_radio_identity_mismatch"):
+        verify_records(tmp_path, left, relay, right)
+
+
+def test_three_record_mesh_acceptance_requires_distinct_independent_radios(tmp_path):
+    left, relay, right = records()
+    relay["radio_mode"] = "independent_usb"
+    with pytest.raises(SystemExit, match="mesh_relay_independent_radio_identity_mismatch"):
+        verify_records(tmp_path, left, relay, right)

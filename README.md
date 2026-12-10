@@ -13,12 +13,13 @@ management, kernel ping, authenticated packet forwarding, dynamic route
 learning and Linux TUN integration. The published
 [beta.1 transport](docs/BETA1_TRANSPORT.md) and
 [MFP1 connection fabric](docs/FABRIC.md) remain the direct two-node baseline.
-The beta.3 source candidate now adds a multi-radio relay runtime and
-three-record acceptance verifier for physical A–B–C work, plus MRTA v2
+The beta.3 source candidate now adds a multi-peer relay runtime that can share
+one half-duplex radio or use independent radios, plus a three-record acceptance
+verifier for physical A–B–C work, MRTA v2
 path-MTU propagation, bounded ICMP MTU errors and a reproducible
 `meshticulum-mesh-app` TCP/HTTP/message probe across mixed 1280–1500 byte
 links. See the
-[beta.3 multi-radio guide](docs/BETA3_MULTI_RADIO.md).
+[beta.3 shared-radio guide](docs/BETA3_MULTI_RADIO.md).
 See the [shipping plan](docs/SHIPPING.md) for the January release critical
 path and [release readiness](docs/RELEASE_READINESS.md) for the published
 alpha.6 and remaining qualification. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).

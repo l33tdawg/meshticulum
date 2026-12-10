@@ -11,8 +11,8 @@
       "firmware_source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "unit": "relay-b",
       "interface": "usb",
-      "device": "/dev/serial/by-id/REPLACE-WITH-A-RADIO",
-      "usb_serial": "REPLACE-WITH-A-SERIAL",
+      "device": "/dev/serial/by-id/REPLACE-WITH-SHARED-RADIO",
+      "usb_serial": "REPLACE-WITH-SHARED-SERIAL",
       "mtu": 1500
     },
     {
@@ -25,8 +25,8 @@
       "firmware_source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "unit": "relay-b",
       "interface": "usb",
-      "device": "/dev/serial/by-id/REPLACE-WITH-C-RADIO",
-      "usb_serial": "REPLACE-WITH-C-SERIAL",
+      "device": "/dev/serial/by-id/REPLACE-WITH-SHARED-RADIO",
+      "usb_serial": "REPLACE-WITH-SHARED-SERIAL",
       "mtu": 1280
     }
   ]

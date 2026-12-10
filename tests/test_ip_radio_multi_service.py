@@ -54,6 +54,36 @@ def test_multi_service_accepts_dynamic_kernel_route_sync(monkeypatch):
     assert args.install_learned_routes is True
 
 
+def test_multi_service_selects_shared_radio_for_one_usb_device():
+    same = [
+        SimpleNamespace(
+            interface="usb",
+            device="/dev/serial/by-id/shared",
+            usb_serial="shared",
+        ),
+        SimpleNamespace(
+            interface="usb",
+            device="/dev/serial/by-id/shared",
+            usb_serial="shared",
+        ),
+    ]
+    separate = [
+        same[0],
+        SimpleNamespace(
+            interface="usb",
+            device="/dev/serial/by-id/other",
+            usb_serial="other",
+        ),
+    ]
+    mixed = [
+        same[0],
+        SimpleNamespace(interface="hat"),
+    ]
+    assert ip_radio_multi_service._shared_radio(same) is True
+    assert ip_radio_multi_service._shared_radio(separate) is False
+    assert ip_radio_multi_service._shared_radio(mixed) is False
+
+
 @pytest.mark.parametrize(
     ("arguments", "error"),
     [

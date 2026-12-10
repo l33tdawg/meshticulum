@@ -1,35 +1,35 @@
 {
   "schema": "meshticulum.beta3.source-preflight.v1",
   "status": "source_preflight_passed_physical_multihop_open",
-  "recorded_at": "2026-12-10T07:54:40Z",
+  "recorded_at": "2026-12-10T11:31:40Z",
   "package_version": "1.0.0b3",
-  "source_commit": "14d863234f9848fce4d0bfcd53cf4a00bd396e7a",
+  "source_commit": "b5f9045688199191aae5efe069c97ec9542f7508",
   "source_validation": {
     "python": "3.12.15",
-    "pytest_passed": 4868,
+    "pytest_passed": 4880,
     "pytest_skipped": 42,
     "pytest_subtests_passed": 172,
-    "focused_routing_acceptance_passed": 31,
+    "focused_routing_acceptance_passed": 36,
     "documentation_links_verified": 718,
     "packaged_application_loopback_passed": true,
     "packaged_application_tests_passed": 8,
     "application_server_failures": 0,
-    "loopback_output_sha256": "28512672ef0e4cfdfe9489f471e378416cb2d4a45cf27a486e84b146761eac09"
+    "loopback_output_sha256": "5f8f3419752e876c347454fef79bd6c322a53d53f6ed0abafd03b3dcbd955f39"
   },
   "artifact_candidate": {
-    "source_date_epoch": 1796889173,
+    "source_date_epoch": 1796902173,
     "wheel": {
-      "bytes": 395232,
+      "bytes": 397993,
       "name": "meshticulum-1.0.0b3-py3-none-any.whl",
-      "sha256": "a130c991fc2f30450c28c2069a5ee2c5f7076acf8048a7714b88cea011825218"
+      "sha256": "0c1154cc6c744c0d0cf96876597ad315c1649fa55b7d9551144d19367cb948f4"
     },
     "source": {
-      "bytes": 1664436,
+      "bytes": 1671325,
       "name": "meshticulum-1.0.0b3.tar.gz",
-      "sha256": "77f92f57448a4c3daa2d2144989ef3947f14fbd89985b5cac0bfd3cebd8e2411"
+      "sha256": "cfd51b921f45f529a0771b9323f0431b9c4b6e32fbd71f0140b4db3698539b4b"
     },
-    "release_manifest_sha256": "76e2e25fe77e99047d86a38ba4e13aa959d12d08ca80938b0965124a9e6def8b",
-    "checksums_sha256": "6612628b28b02f667c4b337aeda737335e99e64f3f0cd5160e55725e871d2679",
+    "release_manifest_sha256": "8a17add21dd75f748e2ad1f801552545f51b027f1f3bfc72ab0e882913bb1070",
+    "checksums_sha256": "f3c1287440b68d544f8c9eff94bb2ec764c5ee0bf298b60fddb9b26178fed427",
     "clean_exports": 2,
     "normalized_wheels_identical": true,
     "normalized_sdists_identical": true,
@@ -37,6 +37,7 @@
     "clean_install": true,
     "distribution_version": "1.0.0b3",
     "module_version": "1.0.0b3",
+    "shared_radio_module": true,
     "routing_and_ping_clis": true,
     "mesh_application_cli": true,
     "pmtu_error_apis": true,
@@ -52,11 +53,12 @@
     "icmp_error_loop_refused": true,
     "locally_originated_oversize_fails_closed_without_self_error": true,
     "per_source_acceptance_diagnostics": true,
-    "acceptance_verifier_schema": "meshticulum.mesh-radio-acceptance.v4",
+    "acceptance_verifier_schema": "meshticulum.mesh-radio-acceptance.v5",
     "acceptance_requires_ipv4_and_ipv6": true,
     "acceptance_requires_mixed_1500_1280_path": true,
     "acceptance_requires_kernel_route_mtu": true,
-    "acceptance_requires_bidirectional_application_evidence": true
+    "acceptance_requires_bidirectional_application_evidence": true,
+    "acceptance_requires_shared_or_independent_radio_identity": true
   },
   "application_source_controls": {
     "tcp_echo_ipv4": true,
@@ -70,9 +72,11 @@
     "darwin_bsd_ping_command": "ping/ping6 -S"
   },
   "implemented": [
-    "MeshRouteRuntime coordinates packet forwarding and MRTA control across multiple authenticated links",
-    "strict owner-private multi-radio peer manifests bind grant, admission, firmware and exclusive radio identity",
-    "live multi-peer TUN service composes multiple admitted radio sessions",
+    "MeshRouteRuntime coordinates packet forwarding and MRTA control across multiple authenticated peers",
+    "one half-duplex USB worker time-shares transmit context across pairwise authenticated sessions while preserving per-session authority, journal and replay state",
+    "incoming bench frames are demultiplexed by pairwise session ID before session authentication and replay admission",
+    "strict owner-private peer manifests bind grant, admission, firmware and USB/HAT identity, including one shared USB radio with identical firmware and profile",
+    "live multi-peer TUN service automatically composes either one shared USB radio or independent admitted radio sessions",
     "link removal withdraws learned routes and republishes surviving routes",
     "source A-B-C IPv4 and IPv6 forwarding passes through B",
     "source route withdrawal and reconnect recovery pass",
@@ -80,7 +84,7 @@
     "oversized forwarded packets produce bounded, rate-limited ICMPv4 and ICMPv6 path-MTU errors",
     "meshticulum-mesh-app emits bidirectional IPv4/IPv6 TCP, HTTP and nonce-correlated message acceptance evidence",
     "learned and static routes install their selected MTU into Linux",
-    "three-record A/relay/C consistency verifier requires IPv4/IPv6, a mixed 1500/1280 path, PMTU errors, kernel MTUs and application evidence"
+    "three-record A/relay/C consistency verifier requires IPv4/IPv6, a mixed 1500/1280 path, PMTU errors, kernel MTUs, application evidence and matching shared or independent hashed radio identities"
   ],
   "source_preflight": {
     "ipv4_route": "10.44.0.3/32 via B",
@@ -102,10 +106,11 @@
     "other_ssh_host": "192.168.51.196 is a separate SSH host and accepts none of the known Lantern identities",
     "unused_hat_devices": "no /dev/spidev* on Unit A or Unit B",
     "management_host_radios": "no attached third USB radio",
-    "conclusion": "A physical A-B-C relay needs a reachable Unit C and a second independent admitted radio on the relay; neither is currently available"
+    "conclusion": "The shared-radio relay path requires one radio on the relay plus a reachable Unit C; Unit C is currently unavailable"
   },
   "not_claimed": [
-    "physical three-radio A-B-C forwarding",
+    "physical three-node A-B-C forwarding using one shared radio on the relay",
+    "physical shared-radio time-sharing under contention, sustained traffic or restart",
     "physical A-to-C or C-to-A kernel ping",
     "TCP, messaging or HTTP through the complete three-node route",
     "physical route withdrawal, restart and recovery",
