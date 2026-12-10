@@ -311,11 +311,46 @@ def test_system_ping_uses_live_kernel_route_with_bounded_arguments():
             count=1,
         ),
         runner=runner,
+        platform="linux",
     )
     assert value["status"] == "passed"
     assert commands == [
         ["ping", "-6", "-c", "1", "-I", "fd44::a", "fd44::b"],
     ]
+
+
+@pytest.mark.parametrize(
+    ("destination", "expected"),
+    [
+        ("10.44.0.2", ["ping", "-c", "2", "-S", "10.44.0.1", "10.44.0.2"]),
+        ("fd44::b", ["ping6", "-c", "2", "-S", "fd44::a", "fd44::b"]),
+    ],
+)
+def test_system_ping_uses_darwin_source_option(destination, expected):
+    commands = []
+
+    class Completed:
+        returncode = 0
+        stdout = "reply\n"
+        stderr = ""
+
+    def runner(command, **kwargs):
+        commands.append(command)
+        return Completed()
+
+    source = "10.44.0.1" if "." in destination else "fd44::a"
+    value = system_ping(
+        SimpleNamespace(
+            destination=destination,
+            source=source,
+            count=2,
+        ),
+        runner=runner,
+        platform="darwin",
+    )
+
+    assert value["status"] == "passed"
+    assert commands == [expected]
 
 
 def test_fabric_packet_link_carries_framed_mrt1_packets():
