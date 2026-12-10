@@ -6,6 +6,8 @@ import ipaddress
 
 from meshticulum.transport.errors import require
 
+from .packet import MAX_IP_PACKET_BYTES
+
 
 class RouteType(str, Enum):
     LOCAL = "local"
@@ -19,6 +21,7 @@ class RoutingEntry:
     link_id: str | None = None
     next_hop: bytes | None = None
     metric: int = 0
+    mtu: int = MAX_IP_PACKET_BYTES
 
     def __post_init__(self):
         require(
@@ -31,6 +34,11 @@ class RoutingEntry:
         )
         require(type(self.kind) is RouteType, "invalid_route_type")
         require(type(self.metric) is int and 0 <= self.metric <= 0xFFFFFFFF, "invalid_route_metric")
+        require(
+            type(self.mtu) is int
+            and 1280 <= self.mtu <= MAX_IP_PACKET_BYTES,
+            "invalid_route_mtu",
+        )
         if self.kind is RouteType.LOCAL:
             require(
                 self.link_id is None and self.next_hop is None and self.metric == 0,
@@ -57,6 +65,7 @@ class RoutingEntry:
             "link_id": self.link_id,
             "next_hop": None if self.next_hop is None else self.next_hop.hex(),
             "metric": self.metric,
+            "mtu": self.mtu,
         }
 
 
@@ -86,19 +95,27 @@ class RouteTable:
         self._add(entry)
         return entry
 
-    def add_route(self, prefix, link_id, next_hop, *, metric=0):
+    def add_route(self, prefix, link_id, next_hop, *, metric=0, mtu=MAX_IP_PACKET_BYTES):
         prefix = ipaddress.ip_network(prefix, strict=False)
-        entry = RoutingEntry(prefix, RouteType.LINK, link_id, next_hop, metric)
+        entry = RoutingEntry(prefix, RouteType.LINK, link_id, next_hop, metric, mtu)
         self._add(entry)
         return entry
 
-    def replace_route(self, prefix, link_id, next_hop, *, metric=0):
+    def replace_route(
+        self,
+        prefix,
+        link_id,
+        next_hop,
+        *,
+        metric=0,
+        mtu=MAX_IP_PACKET_BYTES,
+    ):
         """Replace the learned link route for one exact prefix."""
         prefix = ipaddress.ip_network(prefix, strict=False)
         for key, entry in tuple(self._entries.items()):
             if entry.prefix == prefix and entry.kind is RouteType.LINK:
                 del self._entries[key]
-        entry = RoutingEntry(prefix, RouteType.LINK, link_id, next_hop, metric)
+        entry = RoutingEntry(prefix, RouteType.LINK, link_id, next_hop, metric, mtu)
         self._add(entry)
         return entry
 
@@ -117,7 +134,14 @@ class RouteTable:
         return False
 
     def _add(self, entry):
-        key = (entry.prefix, entry.kind, entry.link_id, entry.next_hop, entry.metric)
+        key = (
+            entry.prefix,
+            entry.kind,
+            entry.link_id,
+            entry.next_hop,
+            entry.metric,
+            entry.mtu,
+        )
         require(key not in self._entries, "duplicate_route")
         self._entries[key] = entry
 
@@ -170,6 +194,7 @@ class RouteTable:
                     int(value.prefix.network_address),
                     value.prefix.prefixlen,
                     value.metric,
+                    value.mtu,
                     value.link_id or "",
                     "" if value.next_hop is None else value.next_hop.hex(),
                 ),

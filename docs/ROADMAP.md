@@ -46,6 +46,37 @@ The next route milestone still requires:
 See [Beta.2 IP routing](BETA2_IP_ROUTING.md) for the protocol and remaining
 qualification gates.
 
+## Beta.3 multi-radio relay — source candidate
+
+Beta.3 adds the relay runtime required for a routed mesh beyond the direct
+A-B pair:
+
+- one `MeshRouteRuntime` coordinates forwarding, packet authentication and
+  route advertisements across multiple independent radio links;
+- an owner-private manifest binds each peer to its grant, admission, firmware
+  identity and exclusive USB or HAT radio;
+- link removal withdraws routes learned through that peer and republishes
+  surviving routes;
+- MRTA v2 propagates a path MTU clamped across every 1280-1500 byte link, and
+  Linux route installation retains that MTU;
+- the source A-B-C acceptance topology covers IPv4 and IPv6 forwarding in both
+  directions, route withdrawal and reconnect recovery;
+- `tools/verify_mesh_radio_acceptance.py` correlates the A, relay-B and C
+  records, and `examples/ip_radio_multi_service.py` is the live relay entry
+  point.
+
+This is deliberately a source candidate, not a published beta.3 release. The
+current hardware set has one radio on each of A and B, while the relay needs a
+second independently admitted radio on B; Unit C also needs working management
+access. Publication waits for physical A-B-C ping in both directions,
+TCP/messaging/HTTP through B, sustained loss and restart recovery, mixed-MTU
+PMTU behavior, exact endpoint evidence and reproducible release artifacts.
+Source tests, the loopback topology and synthetic endpoint records do not close
+that gate.
+
+See [Beta.3 multi-radio relay](BETA3_MULTI_RADIO.md) for the operator shape,
+source reproduction and retained preflight.
+
 Alpha.6 has two independent verified 65,536-byte LoRa results at
 **4,003.905** and **4,059.722 useful B/s** including sender process startup.
 The beta.1 work builds on that transport. Sustained performance, field range,

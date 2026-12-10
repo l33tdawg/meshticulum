@@ -52,6 +52,51 @@ def test_route_advertisement_round_trip_and_strict_refusal():
         ))
 
 
+def test_route_advertisement_v1_remains_readable_with_default_mtu():
+    value = RouteAdvertisement(
+        NODE_C,
+        7,
+        30000,
+        (AdvertisedRoute(ipaddress.ip_network("fd00:c::/48"), 2),),
+        version=1,
+    )
+    decoded = RouteAdvertisement.decode(value.encode())
+    assert decoded == value
+    assert decoded.version == 1
+    assert decoded.routes[0].mtu == 1500
+
+
+def test_route_learner_clamps_and_re_advertises_path_mtu():
+    table = RouteTable()
+    learner = RouteLearner(table, clock_ms=lambda: 1000)
+    learner.accept(
+        RouteAdvertisement(
+            NODE_C,
+            1,
+            30000,
+            (AdvertisedRoute(
+                ipaddress.ip_network("fd00:c::/48"),
+                metric=1,
+                mtu=1500,
+            ),),
+        ),
+        link_id="b-c",
+        next_hop=NODE_C,
+        link_mtu=1280,
+    )
+    entry = table.resolve("fd00:c::1")
+    assert entry.mtu == 1280
+    advertiser = RouteAdvertiser(NODE_B, table, learner)
+    forwarded = advertiser.advertisement(
+        link_id="b-a",
+        peer=NODE_A,
+        hold_ms=30000,
+    )
+    route = next(row for row in forwarded.routes if str(row.prefix) == "fd00:c::/48")
+    assert route.mtu == 1280
+    assert forwarded.version == 2
+
+
 def test_route_learner_replaces_stale_prefix_and_withdraws():
     now = [1000]
     table = RouteTable()
@@ -131,6 +176,7 @@ def test_route_advertiser_applies_split_horizon_and_metric():
         "fd00::c/128": 5,
     }
     assert value.sequence == 1
+    assert value.version == 1
     withdrawal = advertiser.withdrawal(hold_ms=30000)
     assert withdrawal.sequence == 2 and withdrawal.routes == ()
 

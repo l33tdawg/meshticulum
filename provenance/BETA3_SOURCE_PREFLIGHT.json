@@ -1,0 +1,55 @@
+{
+  "schema": "meshticulum.beta3.source-preflight.v1",
+  "status": "source_preflight_passed_physical_multihop_open",
+  "recorded_at": "2026-12-06T14:28:17Z",
+  "package_version": "1.0.0b3",
+  "source_commit": "6ce01b7ddbf6e9c8ba297a60b4a2a540038f74ce",
+  "source_validation": {
+    "pytest_passed": 4805,
+    "pytest_skipped": 90,
+    "pytest_subtests_passed": 172,
+    "loopback_output_sha256": "28512672ef0e4cfdfe9489f471e378416cb2d4a45cf27a486e84b146761eac09"
+  },
+  "implemented": [
+    "MeshRouteRuntime coordinates packet forwarding and MRTA control across multiple authenticated links",
+    "strict owner-private multi-radio peer manifests bind grant, admission, firmware and exclusive radio identity",
+    "live multi-peer TUN service composes multiple admitted radio sessions",
+    "link removal withdraws learned routes and republishes surviving routes",
+    "source A-B-C IPv4 and IPv6 forwarding passes through B",
+    "source route withdrawal and reconnect recovery pass",
+    "MRTA v2 carries clamped path MTU across relay hops with v1 read compatibility",
+    "learned and static routes install their selected MTU into Linux",
+    "three-record A/relay/C consistency verifier rejects accounting and kernel-route gaps"
+  ],
+  "source_preflight": {
+    "ipv4_route": "10.44.0.3/32 via B",
+    "ipv6_route": "fd00::c/128 via B",
+    "ipv4_request_hop_limit_at_c": 63,
+    "ipv6_request_hop_limit_at_c": 63,
+    "path_mtu": 1280,
+    "reply_returned": true,
+    "withdrawn": true,
+    "reconnect_restored": true,
+    "scope": "in-process authenticated link pipelines, not physical RF"
+  },
+  "hardware_audit": {
+    "unit_a": "reachable at 192.168.51.27 with one ESP32 USB radio",
+    "unit_b": "reachable at 192.168.51.96 with one ESP32 USB radio",
+    "unit_c": "reported at 192.168.51.51; SSH is reachable but Lantern credentials and management key are refused",
+    "other_ssh_host": "192.168.51.196 is reachable but accepts none of the known Lantern identities or the provided management password",
+    "unused_hat_devices": "no /dev/spidev* on Unit A or Unit B",
+    "management_host_radios": "no attached third USB radio",
+    "conclusion": "A physical A-B-C relay needs Unit C management access or a second independent radio on the relay; neither is currently available"
+  },
+  "not_claimed": [
+    "physical three-radio A-B-C forwarding",
+    "physical A-to-C or C-to-A kernel ping",
+    "TCP, messaging or HTTP through the complete three-node route",
+    "physical route withdrawal, restart and recovery",
+    "sustained packet loss",
+    "IP fragmentation, reassembly or ICMP Path MTU discovery",
+    "field range, sustained throughput or energy qualification",
+    "production service supervision"
+  ],
+  "attempt_debt": "No radio attempt counter was reset, refunded or inferred from the source preflight."
+}

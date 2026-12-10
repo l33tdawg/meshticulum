@@ -1,16 +1,41 @@
 # Release notes
 
-## 1.0.0-beta.2 — IP routing development
+## 1.0.0-beta.3 — multi-radio relay source candidate
+
+- `MeshRouteRuntime` coordinates forwarding and route advertisement across
+  multiple independent authenticated radio links;
+- an owner-private peer manifest binds each link to its grant, admission,
+  firmware identity and exclusive USB/HAT radio;
+- `examples/ip_radio_multi_service.py` runs a multi-radio TUN relay;
+- link removal withdraws routes learned through that link and republishes
+  surviving routes to other peers;
+- MRTA v2 carries path MTU across relay hops, with v1 read compatibility;
+- Linux learned and static routes retain the selected MTU, and oversized
+  packets fail closed at the router boundary;
+- the source A-B-C demo performs IPv4 and IPv6 forwarding, withdrawal and
+  reconnect recovery;
+- `tools/verify_mesh_radio_acceptance.py` correlates A, relay and C records.
+
+This remains a source candidate. Physical A-B-C forwarding, sustained
+loss/restart, fragmentation/PMTU behavior and a third reachable radio remain
+open.
+
+## 1.0.0-beta.2 (`1.0.0b2`) — 2026-12-06
 
 - strict `MRT1` routed IP envelopes for complete IPv4 and IPv6 packets;
 - longest-prefix route table with local routes and peer-bound link next hops;
 - IPv4 TTL and IPv6 Hop Limit decrement with IPv4 checksum repair;
 - bounded expiring duplicate suppression and loop refusal;
-- three-node source routing tests and a caller-owned packet descriptor adapter.
+- a non-persistent Linux TUN boundary with explicit 1280-1500 byte MTU;
+- periodic MRTA route advertisements, learned-route expiry and withdrawal;
+- Linux kernel synchronization for dynamically learned prefixes;
+- `meshticulum-ip` and topology/live-kernel `meshticulum-ping`;
+- physical A/B IPv4 and IPv6 kernel routing, TCP/HTTP traffic and clean
+  teardown;
+- reproducible public wheel/source artifacts and retained acceptance evidence.
 
-This branch remains a source prototype. Linux TUN creation, dynamic route
-advertisement, reassembly/MTU services, loss/recovery handling and physical
-multi-hop acceptance remain open.
+Physical three-node forwarding, sustained loss/restart recovery,
+fragmentation/PMTU discovery and field qualification remain open.
 
 ## 1.0.0-beta.1 (`1.0.0b1`) — unreleased candidate
 

@@ -6,16 +6,29 @@ blocker.
 
 ## Release position
 
-The current source candidate is **Meshticulum 1.0.0b1**. It adds the first
-application-facing MTP1 request/reply transport and MFP1 named-service
-connection fabric over the unchanged reliable radio flow. The latest published
-artifact remains alpha.6 r2 until a beta tag and artifacts are explicitly
-approved.
+The current published release is **Meshticulum 1.0.0b2**
+(`v1.0.0-beta.2`). It provides a real direct two-radio deployment with Linux
+IPv4/IPv6 TUN routing, dynamic learned routes, kernel route installation, ping
+diagnostics, TCP/HTTP traffic and clean teardown over authenticated LoRa. The
+[direct deployment runbook](BETA2_DEPLOYMENT.md) is the supported operator
+path. Physical A-B-C forwarding is not part of the beta.2 claim.
+
+The unreleased **Meshticulum 1.0.0b3** source candidate adds the multi-radio
+relay runtime, owner-private peer manifests, withdrawal/reconnect handling and
+mixed-link path-MTU propagation needed for physical A-B-C work. It is not the
+current package release. Publication requires a relay with two independent
+admitted radios, working management access to the third node, physical
+bidirectional forwarding and retained application evidence through the complete
+route. Synthetic endpoint records do not close that gate.
 
 The January Lantern target is a product deadline, not a reason to relabel
 source controls as physical acceptance. Meshticulum is ready to freeze only
 when both endpoints prove the exact candidate on supported hardware and the
 release artifact set is reproducible.
+
+The beta.1 release gates retained below document the direct transport and
+application-fabric work that beta.2 builds on. Where a later beta.2 or beta.3
+record supersedes their current-status wording, the later record controls.
 
 ## January critical path
 
@@ -30,7 +43,7 @@ release artifact set is reproducible.
 - No transparent IP, kernel socket, concurrent radio transmission or discovery
   claim in beta.1.
 
-### 2. Prove one real message exchange — release blocker
+### 2. Prove one real message exchange — direct A/B passed; wider hardware open
 
 Run the exact beta source on two supported endpoints. The minimum accepted
 campaign is:
@@ -49,6 +62,10 @@ not physical acceptance.
 
 Use the [fabric hardware acceptance procedure](TRANSPORT_ACCEPTANCE.md) and
 retain the verifier receipt with both endpoint records.
+
+Beta.2 has since passed the retained direct A/B routed-IP path. The SX1262 HAT
+and three-node physical routes remain separate requirements; see
+[the current multi-hop release gate](#7-physical-multi-hop-routing--next-release-blocker).
 
 ### 3. Provisioning and recovery — release blocker
 
@@ -116,6 +133,23 @@ The January go/no-go review requires:
 Use the [beta.1 release notes](BETA1_RELEASE_NOTES.md) for public copy and the
 [publication handoff](BETA1_PUBLICATION.md) for the exact tag, draft release,
 checksum and owner-approval sequence.
+
+### 7. Physical multi-hop routing — next release blocker
+
+Prove the beta.3 relay on three reachable nodes with two independent radios on
+the relay:
+
+- authenticated IPv4 and IPv6 forwarding in both directions;
+- kernel ping, TCP, messaging and HTTP through the complete route;
+- sustained loss, link withdrawal, restart and reconnect recovery;
+- mixed 1280-1500 byte paths, oversize refusal and ICMP PMTU behavior;
+- exact endpoint source/firmware identities, retained attempt debt and clean
+  radio/TUN/descriptor closure;
+- reproducible wheel, source archive and acceptance record before a beta.3 tag.
+
+The physical topology cannot be replaced by the loopback source harness or the
+three-record consistency verifier. See
+[Beta.3 multi-radio relay](BETA3_MULTI_RADIO.md).
 
 ## Stop doing
 

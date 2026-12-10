@@ -1,0 +1,9 @@
+{
+  "schema": "meshticulum.routing-config.v1",
+  "node_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "addresses": [
+    "10.44.0.2",
+    "fd44::b"
+  ],
+  "routes": []
+}

@@ -159,7 +159,9 @@ def test_credit_probe_handover_is_a_real_bounded_attempt_not_new_data(tmp_path, 
         a.step()
         assert not accepted and a.flow.zero_window_probes == 0
         assert workers[0].journal.snapshot()['lanes']['DATA'] == 1
-        clock.advance(1000)
+        # Cross the float-derived due boundary by more than one microsecond so
+        # int(due * 1e6) rounding cannot collapse the comparison onto equality.
+        clock.advance(1002)
         assert clock()[1] / 1e6 > due
         a.step()
         assert len(accepted) == 1 and a.flow.zero_window_probes == 1

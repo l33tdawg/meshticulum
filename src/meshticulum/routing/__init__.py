@@ -11,6 +11,7 @@ from .config import OverlayConfig, load as load_config, write as write_config
 from .icmp import EchoDatagram, echo_reply, echo_request, parse_echo
 from .link import FabricPacketLink, RouteAdvertisementLink
 from .linux import LinuxLearnedRouteManager, configure_linux_tun
+from .manifest import PeerManifest, PeerSpec, load as load_peer_manifest
 from .packet import (
     MAX_ROUTED_PACKET_BYTES,
     RoutedPacket,
@@ -23,6 +24,7 @@ from .router import (
     RoutingResult,
 )
 from .routes import RouteTable, RouteType, RoutingEntry
+from .runtime import MeshRouteRuntime
 from .stream import PacketStream
 from .tun import LinuxTun, TunPacketAdapter
 
@@ -34,10 +36,13 @@ __all__ = [
     "LocalTopology",
     "LinuxTun",
     "LinuxLearnedRouteManager",
+    "MeshRouteRuntime",
     "OverlayConfig",
     "PacketStream",
     "PacketDisposition",
     "PacketRouter",
+    "PeerManifest",
+    "PeerSpec",
     "RouteTable",
     "RouteAdvertisement",
     "RouteAdvertisementLink",
@@ -57,6 +62,7 @@ __all__ = [
     "echo_request",
     "ip_packet_info",
     "load_config",
+    "load_peer_manifest",
     "load_topology",
     "parse_echo",
     "write_config",

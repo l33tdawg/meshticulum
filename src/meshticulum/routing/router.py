@@ -9,6 +9,7 @@ import time
 from meshticulum.transport.errors import require
 
 from .packet import (
+    MAX_IP_PACKET_BYTES,
     MAX_ROUTED_PACKET_BYTES,
     RoutedPacket,
     decode_packet,
@@ -26,6 +27,7 @@ class PacketDisposition(str, Enum):
     DUPLICATE = "duplicate"
     SAME_LINK_LOOP = "same_link_loop"
     ORIGIN_LOOP = "origin_loop"
+    PACKET_TOO_BIG = "packet_too_big"
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +36,7 @@ class RoutingResult:
     packet_id: str
     route: str | None = None
     link_id: str | None = None
+    mtu: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,11 +44,14 @@ class RoutingLink:
     link_id: str
     peer: bytes
     send: object
+    mtu: int = MAX_IP_PACKET_BYTES
 
     def __post_init__(self):
         require(type(self.link_id) is str and self.link_id.isascii(), "invalid_routing_link")
         require(type(self.peer) is bytes and len(self.peer) == 32, "invalid_routing_peer")
         require(callable(self.send), "invalid_routing_send")
+        require(type(self.mtu) is int and 1280 <= self.mtu <= MAX_IP_PACKET_BYTES,
+                "invalid_routing_link_mtu")
 
 
 class PacketRouter:
@@ -93,6 +99,10 @@ class PacketRouter:
         require(link.link_id not in self.links, "duplicate_routing_link")
         self.links[link.link_id] = link
 
+    def remove_link(self, link_id):
+        require(link_id in self.links, "unknown_routing_link")
+        del self.links[link_id]
+
     def send(self, ip_packet, *, packet_id=None):
         info = ip_packet_info(ip_packet)
         require(len(ip_packet) + 58 <= self.max_packet_bytes, "routed_ip_packet_too_large")
@@ -104,12 +114,15 @@ class PacketRouter:
         route = self.routes.resolve(info.destination)
         if route is None:
             return self._result(PacketDisposition.NO_ROUTE, packet)
+        if len(ip_packet) > route.mtu:
+            return self._result(PacketDisposition.PACKET_TOO_BIG, packet, route)
         if route.kind is RouteType.LOCAL:
             self.deliver(packet)
             return self._result(PacketDisposition.LOCAL, packet, route)
         link = self.links.get(route.link_id)
         require(link is not None, "route_link_missing")
         require(link.peer == route.next_hop, "route_next_hop_mismatch")
+        require(route.mtu <= link.mtu, "route_mtu_exceeds_link_mtu")
         link.send(packet.encode())
         return self._result(PacketDisposition.FORWARDED, packet, route)
 
@@ -127,10 +140,14 @@ class PacketRouter:
         if route is None:
             return self._result(PacketDisposition.NO_ROUTE, packet)
         if route.kind is RouteType.LOCAL:
+            if len(packet.ip_packet) > route.mtu:
+                return self._result(PacketDisposition.PACKET_TOO_BIG, packet, route)
             self.deliver(packet)
             return self._result(PacketDisposition.LOCAL, packet, route)
         if route.link_id == link_id:
             return self._result(PacketDisposition.SAME_LINK_LOOP, packet, route)
+        if len(packet.ip_packet) > route.mtu:
+            return self._result(PacketDisposition.PACKET_TOO_BIG, packet, route)
         forwarded_ip = decrement_hop_limit(packet.ip_packet)
         if forwarded_ip is None:
             return self._result(PacketDisposition.HOP_LIMIT, packet, route)
@@ -138,6 +155,7 @@ class PacketRouter:
         link = self.links.get(route.link_id)
         require(link is not None, "route_link_missing")
         require(link.peer == route.next_hop, "route_next_hop_mismatch")
+        require(route.mtu <= link.mtu, "route_mtu_exceeds_link_mtu")
         link.send(forwarded.encode())
         return self._result(PacketDisposition.FORWARDED, forwarded, route)
 
@@ -165,6 +183,7 @@ class PacketRouter:
             packet.packet_id.hex(),
             None if route is None else str(route.prefix),
             None if route is None else route.link_id,
+            None if route is None else route.mtu,
         )
 
     def snapshot(self):

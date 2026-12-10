@@ -85,7 +85,7 @@ def _run_session(args, runtime, config):
         else None
     )
     learned_routes = (
-        LinuxLearnedRouteManager(args.tun_name)
+        LinuxLearnedRouteManager(args.tun_name, interface_mtu=args.mtu)
         if args.install_learned_routes
         else None
     )
@@ -115,13 +115,20 @@ def _run_session(args, runtime, config):
             route_channel is not None and not route_channel.ready
         ):
             fabric.step()
-        carrier = FabricPacketLink(router, channel, link_id=link_id, peer=remote_peer)
+        carrier = FabricPacketLink(
+            router,
+            channel,
+            link_id=link_id,
+            peer=remote_peer,
+            mtu=args.mtu,
+        )
         if route_channel is not None:
             route_link = RouteAdvertisementLink(
                 route_channel,
                 learner,
                 link_id=link_id,
                 peer=remote_peer,
+                mtu=args.mtu,
             )
     else:
         def on_data(channel, data):
@@ -187,7 +194,13 @@ def _run_session(args, runtime, config):
             ):
                 break
             fabric.step()
-        carrier = FabricPacketLink(router, channel, link_id=link_id, peer=remote_peer)
+        carrier = FabricPacketLink(
+            router,
+            channel,
+            link_id=link_id,
+            peer=remote_peer,
+            mtu=args.mtu,
+        )
         holder["carrier"] = carrier
         if route_channel is not None:
             route_link = RouteAdvertisementLink(
@@ -195,6 +208,7 @@ def _run_session(args, runtime, config):
                 learner,
                 link_id=link_id,
                 peer=remote_peer,
+                mtu=args.mtu,
             )
             holder["route_link"] = route_link
 
@@ -214,7 +228,8 @@ def _run_session(args, runtime, config):
             learner.expire()
             if learned_routes is not None:
                 change = learned_routes.sync([
-                    row["prefix"] for row in learner.snapshot()
+                    {"prefix": row["prefix"], "mtu": row["mtu"]}
+                    for row in learner.snapshot()
                 ])
                 if change["added"] or change["removed"]:
                     learned_route_changes.append(change)
@@ -233,6 +248,7 @@ def _run_session(args, runtime, config):
                 "disposition": result.disposition.value,
                 "route": result.route,
                 "link_id": result.link_id,
+                "mtu": result.mtu,
             })
         fabric.step()
     if route_link is not None:

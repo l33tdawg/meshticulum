@@ -104,6 +104,28 @@ def test_route_table_refuses_equal_cost_ambiguity():
         table.resolve("fd00::1")
 
 
+def test_router_refuses_packet_above_selected_path_mtu():
+    table = RouteTable()
+    table.add_route("fd00::/64", "next", NODE_C, mtu=1280)
+    sent = []
+    router = PacketRouter(NODE_B, table, deliver=lambda packet: None, clock=lambda: 1)
+    router.add_link(RoutingLink("next", NODE_C, sent.append, mtu=1500))
+    packet = ipv6_packet("fd00::1", "fd00::2", payload=b"x" * 1260)
+    result = router.send(packet)
+    assert result.disposition is PacketDisposition.PACKET_TOO_BIG
+    assert result.mtu == 1280
+    assert not sent
+
+
+def test_router_requires_route_mtu_to_fit_link_mtu():
+    table = RouteTable()
+    table.add_route("fd00::/64", "next", NODE_C)
+    router = PacketRouter(NODE_B, table, deliver=lambda packet: None, clock=lambda: 1)
+    router.add_link(RoutingLink("next", NODE_C, lambda raw: None, mtu=1280))
+    with pytest.raises(TransportError, match="route_mtu_exceeds_link_mtu"):
+        router.send(ipv6_packet("fd00::1", "fd00::2"))
+
+
 def test_ipv4_forwarding_repairs_checksum_and_decrements_ttl():
     table = RouteTable()
     table.add_route("10.20.0.0/16", "to-b", NODE_C)

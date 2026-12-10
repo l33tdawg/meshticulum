@@ -223,6 +223,7 @@ def test_overlay_config_and_cli_manage_addresses_and_routes(tmp_path):
         [
             "route", "add", "--config", str(config),
             "fd00::c/128", "--link", "a-b", "--next-hop", NODE_B,
+            "--mtu", "1280",
         ],
     ]
     for command in commands:
@@ -238,6 +239,7 @@ def test_overlay_config_and_cli_manage_addresses_and_routes(tmp_path):
     value = OverlayConfig.from_dict(json.loads(config.read_text()))
     assert value.addresses == ("10.42.0.1", "fd00::a")
     assert value.routes[0].link_id == "a-b"
+    assert value.routes[0].mtu == 1280
     shown = subprocess.run(
         [sys.executable, "-m", "meshticulum.routing.cli", "show", "--config", str(config)],
         cwd=ROOT,
@@ -399,7 +401,7 @@ def test_linux_tun_configuration_builds_bounded_address_and_route_commands(tmp_p
         ["/usr/bin/ip", "link", "set", "dev", "mtc0", "mtu", "1500", "up"],
         ["/usr/bin/ip", "-4", "address", "add", "10.42.0.1/32", "dev", "mtc0"],
         ["/usr/bin/ip", "-6", "address", "add", "fd00::a/128", "dev", "mtc0"],
-        ["/usr/bin/ip", "-6", "route", "add", "fd00::b/128", "dev", "mtc0", "metric", "3"],
+        ["/usr/bin/ip", "-6", "route", "add", "fd00::b/128", "dev", "mtc0", "mtu", "1500", "metric", "3"],
     ]
 
 
@@ -442,10 +444,10 @@ def test_learned_route_manager_mirrors_and_withdraws_prefixes(monkeypatch):
         "removed": ["10.42.0.1/32", "fd00::a/128"],
     }
     assert commands == [
-        ["/usr/bin/ip", "-4", "route", "replace", "10.42.0.1/32", "dev", "mtc0", "metric", "10"],
-        ["/usr/bin/ip", "-6", "route", "replace", "fd00::a/128", "dev", "mtc0", "metric", "10"],
-        ["/usr/bin/ip", "-4", "route", "del", "10.42.0.1/32", "dev", "mtc0", "metric", "10"],
-        ["/usr/bin/ip", "-6", "route", "del", "fd00::a/128", "dev", "mtc0", "metric", "10"],
+        ["/usr/bin/ip", "-4", "route", "replace", "10.42.0.1/32", "dev", "mtc0", "mtu", "1500", "metric", "10"],
+        ["/usr/bin/ip", "-6", "route", "replace", "fd00::a/128", "dev", "mtc0", "mtu", "1500", "metric", "10"],
+        ["/usr/bin/ip", "-4", "route", "del", "10.42.0.1/32", "dev", "mtc0", "mtu", "1500", "metric", "10"],
+        ["/usr/bin/ip", "-6", "route", "del", "fd00::a/128", "dev", "mtc0", "mtu", "1500", "metric", "10"],
     ]
 
 
@@ -458,3 +460,50 @@ def test_learned_route_manager_refuses_default_route(monkeypatch):
     )
     with pytest.raises(TransportError, match="invalid_learned_route"):
         manager.sync(["0.0.0.0/0"])
+
+
+def test_learned_route_manager_replaces_mtu_and_reports_kernel_mtus(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    commands = []
+
+    class Completed:
+        returncode = 0
+
+    def runner(command, **kwargs):
+        commands.append(command)
+        return Completed()
+
+    manager = LinuxLearnedRouteManager(
+        "mtc0",
+        ip_command="/usr/bin/ip",
+        runner=runner,
+    )
+    manager.sync([{"prefix": "fd00::c/128", "mtu": 1280}])
+    manager.sync([{"prefix": "fd00::c/128", "mtu": 1400}])
+    assert commands == [
+        ["/usr/bin/ip", "-6", "route", "replace", "fd00::c/128", "dev", "mtc0", "mtu", "1280", "metric", "10"],
+        ["/usr/bin/ip", "-6", "route", "replace", "fd00::c/128", "dev", "mtc0", "mtu", "1400", "metric", "10"],
+    ]
+    assert manager.snapshot()["mtus"] == {"fd00::c/128": 1400}
+
+
+def test_learned_route_manager_clamps_path_mtu_to_tun(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    commands = []
+
+    class Completed:
+        returncode = 0
+
+    manager = LinuxLearnedRouteManager(
+        "mtc0",
+        interface_mtu=1280,
+        ip_command="/usr/bin/ip",
+        runner=lambda command, **kwargs: (
+            commands.append(command),
+            Completed(),
+        )[1],
+    )
+    manager.sync([{"prefix": "fd00::c/128", "mtu": 1500}])
+    assert commands == [
+        ["/usr/bin/ip", "-6", "route", "replace", "fd00::c/128", "dev", "mtc0", "mtu", "1280", "metric", "10"],
+    ]
