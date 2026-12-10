@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import secrets
 import subprocess
+import sys
 import time
 
 from meshticulum.transport.errors import require
@@ -229,7 +230,7 @@ def parser():
     return args
 
 
-def system_ping(args, *, runner=subprocess.run):
+def system_ping(args, *, runner=subprocess.run, platform=sys.platform):
     try:
         destination = ipaddress.ip_address(args.destination)
     except ValueError as error:
@@ -240,14 +241,31 @@ def system_ping(args, *, runner=subprocess.run):
         except ValueError as error:
             raise ValueError("invalid_ping_source") from error
         require(source.version == destination.version, "ping_address_family_mismatch")
-    command = [
-        "ping",
-        "-6" if destination.version == 6 else "-4",
-        "-c",
-        str(args.count),
-    ]
+    if platform.startswith("linux"):
+        command = [
+            "ping",
+            "-6" if destination.version == 6 else "-4",
+            "-c",
+            str(args.count),
+        ]
+        source_option = "-I"
+    elif platform.startswith(("darwin", "freebsd", "openbsd", "netbsd")):
+        command = [
+            "ping6" if destination.version == 6 else "ping",
+            "-c",
+            str(args.count),
+        ]
+        source_option = "-S"
+    else:
+        command = [
+            "ping",
+            "-6" if destination.version == 6 else "-4",
+            "-c",
+            str(args.count),
+        ]
+        source_option = "-I"
     if args.source is not None:
-        command.extend(("-I", str(source)))
+        command.extend((source_option, str(source)))
     command.append(str(destination))
     timeout = getattr(args, "timeout_seconds", args.count * 6 + 5)
     require(type(timeout) in (int, float) and 1 <= timeout <= 300,
