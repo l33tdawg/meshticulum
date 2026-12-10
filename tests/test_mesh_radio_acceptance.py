@@ -26,14 +26,14 @@ def leaf(unit, node_id, link_id, local, remote, grant, session):
         "router": {
             "node_id": node_id * 64,
             "routes": [
-                {"prefix": local, "kind": "local"},
-                {"prefix": remote, "kind": "link"},
+                *({"prefix": value, "kind": "local"} for value in local),
+                *({"prefix": value, "kind": "link"} for value in remote),
             ],
         },
         "channel": {"state": "closed", "reason": None},
         "route_channel_closed": True,
         "route_advertisements": {
-            "learned": [{"prefix": remote, "mtu": 1500}],
+            "learned": [{"prefix": value, "mtu": 1280} for value in remote],
         },
         "attempt_journal": {
             "attempts": 20,
@@ -47,10 +47,26 @@ def leaf(unit, node_id, link_id, local, remote, grant, session):
 
 
 def records():
-    left = leaf("unit-a", "a", "a-b", "fd00::a/128", "fd00::c/128", "1", "2")
-    right = leaf("unit-c", "c", "c-b", "fd00::c/128", "fd00::a/128", "3", "4")
+    left = leaf(
+        "unit-a",
+        "a",
+        "a-b",
+        ("10.44.0.1/32", "fd00::a/128"),
+        ("10.44.0.3/32", "fd00::c/128"),
+        "1",
+        "2",
+    )
+    right = leaf(
+        "unit-c",
+        "c",
+        "c-b",
+        ("10.44.0.3/32", "fd00::c/128"),
+        ("10.44.0.1/32", "fd00::a/128"),
+        "3",
+        "4",
+    )
 
-    def relay_peer(link, remote, grant, session, received, sent):
+    def relay_peer(link, remote, grant, session, received, sent, mtu):
         return {
             "link_id": link,
             "remote_peer": remote * 64,
@@ -61,7 +77,7 @@ def records():
             "generation": session * 32,
             "packets_sent_to_fabric": sent,
             "packets_received_from_fabric": received,
-            "link_mtu": 1500,
+            "link_mtu": mtu,
             "disconnected": False,
             "data_channel": {"state": "closed", "reason": None},
             "route_channel": {"state": "closed", "reason": None},
@@ -79,19 +95,40 @@ def records():
         "fabric_service": "mrt1",
         "route_service": "mrta",
         "dynamic_routes": True,
-        "router": {"counters": {"forwarded": 16}},
+        "router": {
+            "counters": {"forwarded": 16},
+            "icmp_error_sources": {
+                "10.44.0.1": 1,
+                "10.44.0.3": 1,
+                "fd00::a": 1,
+                "fd00::c": 1,
+            },
+        },
         "mesh": {
             "learned": [
+                {"prefix": "10.44.0.1/32"},
+                {"prefix": "10.44.0.3/32"},
                 {"prefix": "fd00::a/128"},
                 {"prefix": "fd00::c/128"},
             ],
         },
         "kernel_routes": {
-            "installed": ["fd00::a/128", "fd00::c/128"],
+            "installed": [
+                "10.44.0.1/32",
+                "10.44.0.3/32",
+                "fd00::a/128",
+                "fd00::c/128",
+            ],
+            "mtus": {
+                "10.44.0.1/32": 1280,
+                "10.44.0.3/32": 1280,
+                "fd00::a/128": 1280,
+                "fd00::c/128": 1280,
+            },
         },
         "peers": [
-            relay_peer("b-a", "a", "1", "2", 8, 8),
-            relay_peer("b-c", "c", "3", "4", 8, 8),
+            relay_peer("b-a", "a", "1", "2", 8, 8, 1500),
+            relay_peer("b-c", "c", "3", "4", 8, 8, 1280),
         ],
         "close_complete": True,
         "cleanup_completed": True,
@@ -141,4 +178,31 @@ def test_three_record_mesh_acceptance_rejects_wrong_path_mtu(tmp_path):
     left["route_advertisements"]["learned"][0]["mtu"] = 1400
     paths = write_records(tmp_path, left, relay, right)
     with pytest.raises(SystemExit, match="mesh_path_mtu_mismatch"):
+        verify(*paths)
+
+
+def test_three_record_mesh_acceptance_requires_ipv4_and_ipv6(tmp_path):
+    left, relay, right = records()
+    left["router"]["routes"] = [
+        row for row in left["router"]["routes"]
+        if not row["prefix"].startswith("10.")
+    ]
+    paths = write_records(tmp_path, left, relay, right)
+    with pytest.raises(SystemExit, match="mesh_ipv4_and_ipv6_local_addresses_required"):
+        verify(*paths)
+
+
+def test_three_record_mesh_acceptance_requires_pmtu_errors_both_directions(tmp_path):
+    left, relay, right = records()
+    del relay["router"]["icmp_error_sources"]["fd00::c"]
+    paths = write_records(tmp_path, left, relay, right)
+    with pytest.raises(SystemExit, match="mesh_right_icmp_pmtu_error_missing"):
+        verify(*paths)
+
+
+def test_three_record_mesh_acceptance_requires_kernel_path_mtu(tmp_path):
+    left, relay, right = records()
+    relay["kernel_routes"]["mtus"]["fd00::c/128"] = 1500
+    paths = write_records(tmp_path, left, relay, right)
+    with pytest.raises(SystemExit, match="mesh_relay_kernel_path_mtu_mismatch"):
         verify(*paths)

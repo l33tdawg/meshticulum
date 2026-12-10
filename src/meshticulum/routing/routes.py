@@ -86,6 +86,22 @@ class RouteTable:
             if entry.prefix == prefix and entry.kind is RouteType.LINK
         )
 
+    def local_addresses(self, version):
+        """Return configured local host addresses for one IP family."""
+        require(version in (4, 6), "invalid_local_address_version")
+        return tuple(
+            entry.prefix.network_address
+            for entry in sorted(
+                (
+                    entry
+                    for entry in self._entries.values()
+                    if entry.kind is RouteType.LOCAL
+                    and entry.prefix.version == version
+                ),
+                key=lambda entry: int(entry.prefix.network_address),
+            )
+        )
+
     def add_local(self, address):
         address = ipaddress.ip_address(address)
         entry = RoutingEntry(

@@ -10,6 +10,8 @@
 - link removal withdraws routes learned through that link and republishes
   surviving routes to other peers;
 - MRTA v2 carries path MTU across relay hops, with v1 read compatibility;
+- oversized forwarded packets produce bounded, rate-limited ICMPv4
+  Fragmentation Needed or ICMPv6 Packet Too Big responses;
 - Linux learned and static routes retain the selected MTU, and oversized
   packets fail closed at the router boundary;
 - the source A-B-C demo performs IPv4 and IPv6 forwarding, withdrawal and
