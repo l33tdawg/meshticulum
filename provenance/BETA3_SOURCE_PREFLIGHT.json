@@ -1,30 +1,32 @@
 {
   "schema": "meshticulum.beta3.source-preflight.v1",
   "status": "source_preflight_passed_physical_multihop_open",
-  "recorded_at": "2026-12-10T06:52:53Z",
+  "recorded_at": "2026-12-10T07:18:34Z",
   "package_version": "1.0.0b3",
-  "source_commit": "262418ddf894113ac3cb029c97277a2d4c6b6e6e",
+  "source_commit": "6899a555636817f96b0999c6338d8c7bdeafe91a",
   "source_validation": {
     "python": "3.12.15",
-    "pytest_passed": 4854,
+    "pytest_passed": 4862,
     "pytest_skipped": 42,
     "pytest_subtests_passed": 172,
+    "focused_routing_acceptance_passed": 31,
+    "documentation_links_verified": 718,
     "loopback_output_sha256": "28512672ef0e4cfdfe9489f471e378416cb2d4a45cf27a486e84b146761eac09"
   },
   "artifact_candidate": {
-    "source_date_epoch": 1796884616,
+    "source_date_epoch": 1796887028,
     "wheel": {
-      "bytes": 387620,
+      "bytes": 389645,
       "name": "meshticulum-1.0.0b3-py3-none-any.whl",
-      "sha256": "81ea42d4f3573c25652b0e21f8ea0b6a5ac573b86251478f870f20f3e443f629"
+      "sha256": "d7892a491ce7482e830bda6ed3a5cd8df5f637b8a1f7cf6d1d71e70888226701"
     },
     "source": {
-      "bytes": 1650614,
+      "bytes": 1656096,
       "name": "meshticulum-1.0.0b3.tar.gz",
-      "sha256": "5033419b18dd379a489fd4078c488be8e98347e955450c7ae32f45622b7b2af7"
+      "sha256": "4a184c06ff37cace41bc03d48b3fdb1aa4e5086c664819cb89effa53f0e9544f"
     },
-    "release_manifest_sha256": "ae658d9fef5053c076696181e5b8a053f5a22c0335a06722c7540f12b19d84d0",
-    "checksums_sha256": "ca238a8e98fa0816bbf22adb108c4444c225c71f4199048ba9177447dbc68c74",
+    "release_manifest_sha256": "ef33dd8d09fc96f2dae25e732fa4c7d3f410680c666d769c7422d650036c7e64",
+    "checksums_sha256": "893031b7d75585a00cdd81779359fc17c0dd2675b6a735d42a4f020d03b9a68a",
     "clean_exports": 2,
     "normalized_wheels_identical": true,
     "normalized_sdists_identical": true,
@@ -33,8 +35,23 @@
     "distribution_version": "1.0.0b3",
     "module_version": "1.0.0b3",
     "routing_and_ping_clis": true,
+    "pmtu_error_apis": true,
     "sage_or_lantern_imported": false,
     "publication_authorized": false
+  },
+  "pmtu_source_controls": {
+    "ipv4_fragmentation_needed": true,
+    "ipv6_packet_too_big": true,
+    "return_path_size_bound": true,
+    "per_source_rate_limit_default_seconds": 0.1,
+    "ingress_link_mtu_enforced": true,
+    "icmp_error_loop_refused": true,
+    "locally_originated_oversize_fails_closed_without_self_error": true,
+    "per_source_acceptance_diagnostics": true,
+    "acceptance_verifier_schema": "meshticulum.mesh-radio-acceptance.v3",
+    "acceptance_requires_ipv4_and_ipv6": true,
+    "acceptance_requires_mixed_1500_1280_path": true,
+    "acceptance_requires_kernel_route_mtu": true
   },
   "implemented": [
     "MeshRouteRuntime coordinates packet forwarding and MRTA control across multiple authenticated links",
@@ -44,8 +61,9 @@
     "source A-B-C IPv4 and IPv6 forwarding passes through B",
     "source route withdrawal and reconnect recovery pass",
     "MRTA v2 carries clamped path MTU across relay hops with v1 read compatibility",
+    "oversized forwarded packets produce bounded, rate-limited ICMPv4 and ICMPv6 path-MTU errors",
     "learned and static routes install their selected MTU into Linux",
-    "three-record A/relay/C consistency verifier rejects accounting and kernel-route gaps"
+    "three-record A/relay/C consistency verifier requires IPv4/IPv6, a mixed 1500/1280 path, PMTU errors and kernel MTUs"
   ],
   "source_preflight": {
     "ipv4_route": "10.44.0.3/32 via B",
@@ -59,7 +77,7 @@
     "scope": "in-process authenticated link pipelines, not physical RF"
   },
   "hardware_audit": {
-    "recorded_at": "2026-12-10T06:52:53Z",
+    "recorded_at": "2026-12-10T07:18:34Z",
     "unit_a": "reachable at 192.168.51.27 with one ESP32 USB radio",
     "unit_b": "reachable at 192.168.51.96 with one ESP32 USB radio",
     "unit_c": "192.168.51.51 SSH timed out",
@@ -75,7 +93,8 @@
     "TCP, messaging or HTTP through the complete three-node route",
     "physical route withdrawal, restart and recovery",
     "sustained packet loss",
-    "IP fragmentation, reassembly or ICMP Path MTU discovery",
+    "physical ICMP PMTU delivery and Linux PMTU recovery",
+    "IP fragmentation or reassembly beyond the explicit TUN ceiling",
     "field range, sustained throughput or energy qualification",
     "production service supervision"
   ],
