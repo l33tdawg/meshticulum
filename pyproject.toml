@@ -28,6 +28,7 @@ meshticulum-seed = "meshticulum.resources.lamplighter:main"
 meshticulum-transport-provision = "meshticulum.transport.provision:main"
 meshticulum-ip = "meshticulum.routing.cli:main"
 meshticulum-ping = "meshticulum.routing.ping:main"
+meshticulum-mesh-app = "meshticulum.routing.application_probe:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

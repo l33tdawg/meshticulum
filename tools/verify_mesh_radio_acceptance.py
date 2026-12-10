@@ -216,6 +216,64 @@ def load_relay(value):
     return value
 
 
+def load_application(value):
+    required = {
+        "schema",
+        "status",
+        "unit",
+        "peer_unit",
+        "source",
+        "destination",
+        "ports",
+        "tests",
+        "scope",
+    }
+    require(
+        required <= set(value)
+        and value["schema"] == "meshticulum.mesh-application-probe.v1"
+        and value["status"] == "passed",
+        "invalid_mesh_application_evidence",
+    )
+    require(
+        type(value["unit"]) is str
+        and type(value["peer_unit"]) is str
+        and type(value["source"]) is dict
+        and type(value["destination"]) is dict
+        and set(value["source"]) == {"ipv4", "ipv6"}
+        and set(value["destination"]) == {"ipv4", "ipv6"}
+        and type(value["tests"]) is list
+        and value["scope"]
+        == "application traffic over an already routed IP path; not radio evidence",
+        "invalid_mesh_application_evidence",
+    )
+    for family, version in (("ipv4", 4), ("ipv6", 6)):
+        try:
+            source = ipaddress.ip_address(value["source"][family])
+            destination = ipaddress.ip_address(value["destination"][family])
+        except ValueError as error:
+            raise SystemExit("invalid_mesh_application_address") from error
+        require(
+            source.version == destination.version == version,
+            "invalid_mesh_application_address",
+        )
+    observed = {
+        (row.get("family"), row.get("operation"))
+        for row in value["tests"]
+        if type(row) is dict and row.get("status") == "passed"
+    }
+    required_tests = {
+        (family, operation)
+        for family in ("ipv4", "ipv6")
+        for operation in ("ping", "tcp_echo", "http", "messaging")
+    }
+    require(
+        len(value["tests"]) == len(required_tests)
+        and observed == required_tests,
+        "mesh_application_acceptance_incomplete",
+    )
+    return value
+
+
 def match_peer(relay, leaf):
     matches = [
         peer for peer in relay["peers"]
@@ -238,10 +296,12 @@ def match_peer(relay, leaf):
     return peer
 
 
-def verify(left, relay, right):
+def verify(left, relay, right, left_application, right_application):
     left = load_single(load(left))
     relay = load_relay(load(relay))
     right = load_single(load(right))
+    left_application = load_application(load(left_application))
+    right_application = load_application(load(right_application))
     require(
         left["meshticulum_version"]
         == relay["meshticulum_version"]
@@ -278,6 +338,36 @@ def verify(left, relay, right):
         and {address.version for address in right_addresses} == {4, 6},
         "mesh_ipv4_and_ipv6_local_addresses_required",
     )
+    for evidence, unit, peer_unit, source_set, destination_set, label in (
+        (
+            left_application,
+            left["unit"],
+            right["unit"],
+            left_addresses,
+            right_addresses,
+            "left_to_right",
+        ),
+        (
+            right_application,
+            right["unit"],
+            left["unit"],
+            right_addresses,
+            left_addresses,
+            "right_to_left",
+        ),
+    ):
+        require(
+            evidence["unit"] == unit and evidence["peer_unit"] == peer_unit,
+            f"mesh_{label}_application_unit_mismatch",
+        )
+        require(
+            all(
+                ipaddress.ip_address(evidence["source"][family]) in source_set
+                and ipaddress.ip_address(evidence["destination"][family]) in destination_set
+                for family in ("ipv4", "ipv6")
+            ),
+            f"mesh_{label}_application_address_mismatch",
+        )
     relay_learned = {
         row["prefix"]
         for row in relay["mesh"]["learned"]
@@ -338,7 +428,7 @@ def verify(left, relay, right):
     )
     require(relay["route_service"] == "mrta", "mesh_route_service_not_mrta")
     return {
-        "schema": "meshticulum.mesh-radio-acceptance.v3",
+        "schema": "meshticulum.mesh-radio-acceptance.v4",
         "status": "passed",
         "verification_scope": "three_record_local_consistency_only",
         "verified_at_epoch": int(time.time()),
@@ -362,6 +452,16 @@ def verify(left, relay, right):
         "relay_forwarded_packets": relay["router"]["counters"]["forwarded"],
         "path_mtu": minimum_path_mtu,
         "icmp_error_sources": sorted(str(value) for value in error_sources),
+        "application_acceptance": {
+            "left_to_right": left_application["unit"],
+            "right_to_left": right_application["unit"],
+            "tests": sorted(
+                (
+                    f"{row['family']}:{row['operation']}"
+                    for row in (*left_application["tests"], *right_application["tests"])
+                )
+            ),
+        },
         "packet_counts": {
             "left_to_relay": left["packets_sent_to_fabric"],
             "relay_to_left": left["packets_received_from_fabric"],
@@ -378,6 +478,12 @@ def verify(left, relay, right):
             "right": hashlib.sha256(json.dumps(
                 right, sort_keys=True, separators=(",", ":")
             ).encode()).hexdigest(),
+            "left_application": hashlib.sha256(json.dumps(
+                left_application, sort_keys=True, separators=(",", ":")
+            ).encode()).hexdigest(),
+            "right_application": hashlib.sha256(json.dumps(
+                right_application, sort_keys=True, separators=(",", ":")
+            ).encode()).hexdigest(),
         },
     }
 
@@ -387,10 +493,18 @@ def main():
     parser.add_argument("left", type=Path)
     parser.add_argument("relay", type=Path)
     parser.add_argument("right", type=Path)
+    parser.add_argument("--left-application", type=Path, required=True)
+    parser.add_argument("--right-application", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--source-commit")
     args = parser.parse_args()
-    receipt = verify(args.left, args.relay, args.right)
+    receipt = verify(
+        args.left,
+        args.relay,
+        args.right,
+        args.left_application,
+        args.right_application,
+    )
     if args.source_commit is not None:
         require(re.fullmatch(r"[0-9a-f]{40}", args.source_commit) is not None,
                 "invalid_source_commit")

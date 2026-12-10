@@ -149,9 +149,62 @@ def write_records(tmp_path, left, relay, right):
     return paths
 
 
+def applications():
+    def application(unit, peer_unit, source_ipv4, source_ipv6, destination_ipv4, destination_ipv6):
+        return {
+            "schema": "meshticulum.mesh-application-probe.v1",
+            "status": "passed",
+            "unit": unit,
+            "peer_unit": peer_unit,
+            "source": {"ipv4": source_ipv4, "ipv6": source_ipv6},
+            "destination": {
+                "ipv4": destination_ipv4,
+                "ipv6": destination_ipv6,
+            },
+            "ports": {"tcp": 9471, "http": 9472, "messaging": 9473},
+            "tests": [
+                {
+                    "operation": operation,
+                    "family": family,
+                    "status": "passed",
+                }
+                for family in ("ipv4", "ipv6")
+                for operation in ("ping", "tcp_echo", "http", "messaging")
+            ],
+            "scope": "application traffic over an already routed IP path; not radio evidence",
+        }
+
+    return (
+        application("unit-a", "unit-c", "10.44.0.1", "fd00::a", "10.44.0.3", "fd00::c"),
+        application("unit-c", "unit-a", "10.44.0.3", "fd00::c", "10.44.0.1", "fd00::a"),
+    )
+
+
+def write_applications(tmp_path, left, right):
+    paths = []
+    for name, value in (
+        ("application-left.json", left),
+        ("application-right.json", right),
+    ):
+        path = tmp_path / name
+        path.write_text(json.dumps(value))
+        paths.append(path)
+    return paths
+
+
+def verify_records(tmp_path, left, relay, right, left_application=None, right_application=None):
+    default_left, default_right = applications()
+    paths = write_records(tmp_path, left, relay, right)
+    applications_paths = write_applications(
+        tmp_path,
+        default_left if left_application is None else left_application,
+        default_right if right_application is None else right_application,
+    )
+    return verify(*paths, *applications_paths)
+
+
 def test_three_record_mesh_acceptance_passes(tmp_path):
-    paths = write_records(tmp_path, *records())
-    receipt = verify(*paths)
+    receipt = verify_records(tmp_path, *records())
     assert receipt["status"] == "passed"
     assert receipt["topology"]["left_unit"] == "unit-a"
     assert receipt["relay_forwarded_packets"] == 16
@@ -160,25 +213,22 @@ def test_three_record_mesh_acceptance_passes(tmp_path):
 def test_three_record_mesh_acceptance_rejects_packet_mismatch(tmp_path):
     left, relay, right = records()
     relay["peers"][0]["packets_received_from_fabric"] = 7
-    paths = write_records(tmp_path, left, relay, right)
     with pytest.raises(SystemExit, match="mesh_relay_leaf_packet_mismatch"):
-        verify(*paths)
+        verify_records(tmp_path, left, relay, right)
 
 
 def test_three_record_mesh_acceptance_rejects_missing_kernel_route(tmp_path):
     left, relay, right = records()
     relay["kernel_routes"]["installed"] = ["fd00::a/128"]
-    paths = write_records(tmp_path, left, relay, right)
     with pytest.raises(SystemExit, match="mesh_relay_kernel_routes_missing"):
-        verify(*paths)
+        verify_records(tmp_path, left, relay, right)
 
 
 def test_three_record_mesh_acceptance_rejects_wrong_path_mtu(tmp_path):
     left, relay, right = records()
     left["route_advertisements"]["learned"][0]["mtu"] = 1400
-    paths = write_records(tmp_path, left, relay, right)
     with pytest.raises(SystemExit, match="mesh_path_mtu_mismatch"):
-        verify(*paths)
+        verify_records(tmp_path, left, relay, right)
 
 
 def test_three_record_mesh_acceptance_requires_ipv4_and_ipv6(tmp_path):
@@ -187,22 +237,52 @@ def test_three_record_mesh_acceptance_requires_ipv4_and_ipv6(tmp_path):
         row for row in left["router"]["routes"]
         if not row["prefix"].startswith("10.")
     ]
-    paths = write_records(tmp_path, left, relay, right)
     with pytest.raises(SystemExit, match="mesh_ipv4_and_ipv6_local_addresses_required"):
-        verify(*paths)
+        verify_records(tmp_path, left, relay, right)
 
 
 def test_three_record_mesh_acceptance_requires_pmtu_errors_both_directions(tmp_path):
     left, relay, right = records()
     del relay["router"]["icmp_error_sources"]["fd00::c"]
-    paths = write_records(tmp_path, left, relay, right)
     with pytest.raises(SystemExit, match="mesh_right_icmp_pmtu_error_missing"):
-        verify(*paths)
+        verify_records(tmp_path, left, relay, right)
 
 
 def test_three_record_mesh_acceptance_requires_kernel_path_mtu(tmp_path):
     left, relay, right = records()
     relay["kernel_routes"]["mtus"]["fd00::c/128"] = 1500
-    paths = write_records(tmp_path, left, relay, right)
     with pytest.raises(SystemExit, match="mesh_relay_kernel_path_mtu_mismatch"):
-        verify(*paths)
+        verify_records(tmp_path, left, relay, right)
+
+
+def test_three_record_mesh_acceptance_requires_all_application_tests(tmp_path):
+    left, relay, right = records()
+    left_application, right_application = applications()
+    left_application["tests"] = [
+        row for row in left_application["tests"]
+        if row["operation"] != "http"
+    ]
+    with pytest.raises(SystemExit, match="mesh_application_acceptance_incomplete"):
+        verify_records(
+            tmp_path,
+            left,
+            relay,
+            right,
+            left_application,
+            right_application,
+        )
+
+
+def test_three_record_mesh_acceptance_requires_correct_application_units(tmp_path):
+    left, relay, right = records()
+    left_application, right_application = applications()
+    left_application["peer_unit"] = "unit-b"
+    with pytest.raises(SystemExit, match="mesh_left_to_right_application_unit_mismatch"):
+        verify_records(
+            tmp_path,
+            left,
+            relay,
+            right,
+            left_application,
+            right_application,
+        )
