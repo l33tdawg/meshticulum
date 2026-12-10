@@ -109,15 +109,55 @@ sudo env PYTHONPATH=src:examples "$BETA3_ROOT/venv/bin/python" \
 ```
 
 Use the corresponding C arguments and `--link-id c-b`. Once A and C each learn
-the opposite leaf prefix, run:
+the opposite leaf prefix, run the kernel ping controls:
 
 ```sh
 ping -c 5 "$NODE_C_IPV4"
 ping -6 -c 5 "$NODE_C_IPV6"
 ```
 
-Reverse pings, a TCP transfer, an HTTP request and a messaging exchange should
-be run inside the same bounded window.
+### Application services and probe
+
+Run the bounded test services on A and C while the radio services remain live:
+
+```sh
+sudo env PYTHONPATH=src:examples "$BETA3_ROOT/venv/bin/python" \
+  examples/ip_radio_service.py ... &
+
+sudo "$BETA3_ROOT/venv/bin/meshticulum-mesh-app" serve \
+  --unit unit-a \
+  --bind 10.44.0.1 --bind fd44::a \
+  --duration-seconds 300 \
+  --output /secure/mesh/evidence/a-app-server.json &
+
+sudo "$BETA3_ROOT/venv/bin/meshticulum-mesh-app" serve \
+  --unit unit-c \
+  --bind 10.44.0.3 --bind fd44::c \
+  --duration-seconds 300 \
+  --output /secure/mesh/evidence/c-app-server.json &
+```
+
+Run one probe from each leaf. The selected source and destination addresses are
+the normal dynamic leaf addresses, not the pinned PMTU-probe addresses:
+
+```sh
+sudo "$BETA3_ROOT/venv/bin/meshticulum-mesh-app" probe \
+  --unit unit-a --peer-unit unit-c \
+  --source-ipv4 10.44.0.1 --source-ipv6 fd44::a \
+  --destination-ipv4 10.44.0.3 --destination-ipv6 fd44::c \
+  --output /secure/mesh/evidence/a-to-c-app.json
+
+sudo "$BETA3_ROOT/venv/bin/meshticulum-mesh-app" probe \
+  --unit unit-c --peer-unit unit-a \
+  --source-ipv4 10.44.0.3 --source-ipv6 fd44::c \
+  --destination-ipv4 10.44.0.1 --destination-ipv6 fd44::a \
+  --output /secure/mesh/evidence/c-to-a-app.json
+```
+
+Each probe performs two kernel pings, a TCP echo, a bounded HTTP GET and a
+nonce-correlated message request/reply for both IPv4 and IPv6. The command only
+runs after the TUN route is usable; its output is application-path evidence,
+not proof by itself that radio carried the packets.
 
 ### PMTU probes
 
@@ -147,6 +187,8 @@ python tools/verify_mesh_radio_acceptance.py \
   /secure/mesh/evidence/a.json \
   /secure/mesh/evidence/relay-b.json \
   /secure/mesh/evidence/c.json \
+  --left-application /secure/mesh/evidence/a-to-c-app.json \
+  --right-application /secure/mesh/evidence/c-to-a-app.json \
   --source-commit "$MESHTICULUM_COMMIT" \
   --output /secure/mesh/evidence/acceptance.json
 ```
@@ -154,6 +196,7 @@ python tools/verify_mesh_radio_acceptance.py \
 The verifier requires three distinct units, IPv4 and IPv6 leaf addresses,
 distinct 1500/1280 link MTUs, dynamic learned prefixes in both directions,
 kernel route MTUs matching the relay path, PMTU errors from each leaf in both
+families, successful bidirectional ping/TCP/HTTP/message probes in both
 families, direct-link packet counters, relay forwarding and clean closure. It
 is a local consistency check; it does not independently prove that the paths
 used RF rather than a test adapter.
@@ -177,7 +220,8 @@ The retained source preflight and exact current hardware audit are in
 
 - physical three-radio A-B-C forwarding over authenticated LoRa;
 - A→C and C→A IPv4 and IPv6 kernel ping;
-- TCP, messaging and HTTP through the complete route;
+- retained bidirectional TCP, messaging and HTTP probe evidence through the
+  complete route;
 - physical link loss, route withdrawal, restart and recovery;
 - sustained packet-loss behavior;
 - physical ICMP PMTU error delivery, Linux PMTU recovery and TCP MSS behavior

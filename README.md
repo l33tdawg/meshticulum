@@ -15,7 +15,8 @@ learning and Linux TUN integration. The published
 [MFP1 connection fabric](docs/FABRIC.md) remain the direct two-node baseline.
 The beta.3 source candidate now adds a multi-radio relay runtime and
 three-record acceptance verifier for physical A–B–C work, plus MRTA v2
-path-MTU propagation and bounded ICMP MTU errors across mixed 1280–1500 byte
+path-MTU propagation, bounded ICMP MTU errors and a reproducible
+`meshticulum-mesh-app` TCP/HTTP/message probe across mixed 1280–1500 byte
 links. See the
 [beta.3 multi-radio guide](docs/BETA3_MULTI_RADIO.md).
 See the [shipping plan](docs/SHIPPING.md) for the January release critical
@@ -134,7 +135,9 @@ diagnostics, a Linux TUN boundary and bounded dynamic route advertisements
 above the beta.1 links. Run `python examples/ip_routing_loopback.py`,
 `python examples/route_advertisement_loopback.py` or the `meshticulum-ping`
 topology command from that source tree. Physical A/B IPv4/IPv6 dynamic routing
-is retained; physical multi-hop acceptance remains open.
+is retained; physical multi-hop acceptance remains open. The beta.3 source
+candidate adds `meshticulum-mesh-app`, which runs bounded IPv4/IPv6 TCP, HTTP
+and nonce-correlated message probes over an already routed interface.
 
 ## SAGE project family
 

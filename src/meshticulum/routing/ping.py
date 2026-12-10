@@ -249,11 +249,14 @@ def system_ping(args, *, runner=subprocess.run):
     if args.source is not None:
         command.extend(("-I", str(source)))
     command.append(str(destination))
+    timeout = getattr(args, "timeout_seconds", args.count * 6 + 5)
+    require(type(timeout) in (int, float) and 1 <= timeout <= 300,
+            "invalid_ping_timeout")
     result = runner(
         command,
         capture_output=True,
         text=True,
-        timeout=args.count * 6 + 5,
+        timeout=timeout,
     )
     return {
         "schema": "meshticulum.kernel-ping.v1",
