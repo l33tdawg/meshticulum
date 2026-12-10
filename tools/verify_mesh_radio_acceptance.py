@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -35,6 +36,21 @@ def local_prefixes(record):
         for row in routes
         if type(row) is dict and row.get("kind") == "local"
     }
+
+
+def local_host_addresses(record):
+    addresses = set()
+    for prefix in local_prefixes(record):
+        try:
+            network = ipaddress.ip_network(prefix, strict=False)
+        except ValueError as error:
+            raise SystemExit("invalid_mesh_local_address") from error
+        require(
+            network.prefixlen == network.max_prefixlen,
+            "invalid_mesh_local_address",
+        )
+        addresses.add(network.network_address)
+    return addresses
 
 
 def learned_prefixes(record):
@@ -170,6 +186,17 @@ def load_relay(value):
     )
     require(value["router"].get("counters", {}).get("forwarded", 0) > 0,
             "mesh_relay_forwarding_not_observed")
+    error_sources = value["router"].get("icmp_error_sources")
+    require(type(error_sources) is dict, "mesh_relay_icmp_error_sources_missing")
+    for source, count in error_sources.items():
+        try:
+            ipaddress.ip_address(source)
+        except ValueError as error:
+            raise SystemExit("invalid_mesh_icmp_error_source") from error
+        require(
+            type(count) is int and count > 0,
+            "invalid_mesh_icmp_error_source",
+        )
     for peer in value["peers"]:
         require(
             type(peer) is dict
@@ -236,9 +263,21 @@ def verify(left, relay, right):
         left_peer["link_id"] != right_peer["link_id"],
         "mesh_relay_links_not_distinct",
     )
+    require(
+        left_peer["link_mtu"] != right_peer["link_mtu"]
+        and min(left_peer["link_mtu"], right_peer["link_mtu"]) == 1280,
+        "mesh_mixed_path_mtu_not_observed",
+    )
 
     left_local = local_prefixes(left)
     right_local = local_prefixes(right)
+    left_addresses = local_host_addresses(left)
+    right_addresses = local_host_addresses(right)
+    require(
+        {address.version for address in left_addresses} == {4, 6}
+        and {address.version for address in right_addresses} == {4, 6},
+        "mesh_ipv4_and_ipv6_local_addresses_required",
+    )
     relay_learned = {
         row["prefix"]
         for row in relay["mesh"]["learned"]
@@ -265,14 +304,41 @@ def verify(left, relay, right):
         and all(right_mtus.get(prefix) == minimum_path_mtu for prefix in left_local),
         "mesh_path_mtu_mismatch",
     )
+    error_sources = {
+        ipaddress.ip_address(source)
+        for source in relay["router"]["icmp_error_sources"]
+    }
+    for addresses, label in (
+        (left_addresses, "left"),
+        (right_addresses, "right"),
+    ):
+        require(
+            all(
+                any(
+                    address.version == version and address in error_sources
+                    for address in addresses
+                )
+                for version in (4, 6)
+            ),
+            f"mesh_{label}_icmp_pmtu_error_missing",
+        )
     installed = set(relay["kernel_routes"]["installed"])
     require(
         right_local <= installed and left_local <= installed,
         "mesh_relay_kernel_routes_missing",
     )
+    kernel_mtus = relay["kernel_routes"].get("mtus")
+    require(type(kernel_mtus) is dict, "mesh_relay_kernel_mtus_missing")
+    require(
+        all(
+            kernel_mtus.get(prefix) == minimum_path_mtu
+            for prefix in right_local | left_local
+        ),
+        "mesh_relay_kernel_path_mtu_mismatch",
+    )
     require(relay["route_service"] == "mrta", "mesh_route_service_not_mrta")
     return {
-        "schema": "meshticulum.mesh-radio-acceptance.v2",
+        "schema": "meshticulum.mesh-radio-acceptance.v3",
         "status": "passed",
         "verification_scope": "three_record_local_consistency_only",
         "verified_at_epoch": int(time.time()),
@@ -294,6 +360,8 @@ def verify(left, relay, right):
             "relay_kernel_installed": sorted(installed),
         },
         "relay_forwarded_packets": relay["router"]["counters"]["forwarded"],
+        "path_mtu": minimum_path_mtu,
+        "icmp_error_sources": sorted(str(value) for value in error_sources),
         "packet_counts": {
             "left_to_relay": left["packets_sent_to_fabric"],
             "relay_to_left": left["packets_received_from_fabric"],

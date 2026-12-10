@@ -8,7 +8,16 @@ from .advertise import (
     RouteLearner,
 )
 from .config import OverlayConfig, load as load_config, write as write_config
-from .icmp import EchoDatagram, echo_reply, echo_request, parse_echo
+from .icmp import (
+    EchoDatagram,
+    MtuErrorDatagram,
+    echo_reply,
+    echo_request,
+    fragmentation_needed,
+    packet_too_big,
+    parse_echo,
+    parse_mtu_error,
+)
 from .link import FabricPacketLink, RouteAdvertisementLink
 from .linux import LinuxLearnedRouteManager, configure_linux_tun
 from .manifest import PeerManifest, PeerSpec, load as load_peer_manifest
@@ -37,6 +46,7 @@ __all__ = [
     "LinuxTun",
     "LinuxLearnedRouteManager",
     "MeshRouteRuntime",
+    "MtuErrorDatagram",
     "OverlayConfig",
     "PacketStream",
     "PacketDisposition",
@@ -60,11 +70,14 @@ __all__ = [
     "configure_linux_tun",
     "echo_reply",
     "echo_request",
+    "fragmentation_needed",
     "ip_packet_info",
     "load_config",
     "load_peer_manifest",
     "load_topology",
     "parse_echo",
+    "parse_mtu_error",
+    "packet_too_big",
     "write_config",
 ]
 

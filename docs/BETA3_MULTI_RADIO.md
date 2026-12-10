@@ -27,6 +27,9 @@ the management host.
 - learned-prefix expiry and withdrawal;
 - MRTA v2 path-MTU propagation, clamped to the minimum MTU of every traversed
   link;
+- bounded ICMPv4 Fragmentation Needed and ICMPv6 Packet Too Big responses for
+  oversized forwarded traffic, with per-source rate limiting and a bounded
+  quote of the invoking packet;
 - Linux kernel route synchronization for the selected learned prefixes;
 - link removal when a fabric channel closes, including withdrawal of routes
   learned through that link.
@@ -48,6 +51,14 @@ MTU is installed with the Linux route so local PMTU behavior sees the narrower
 link before sending. The example deliberately uses a 1500-byte A-B link and a
 1280-byte B-C link.
 
+If a peer still sends a forwarded packet above the next-hop MTU, the relay
+drops it before transmit and returns the appropriate bounded ICMP MTU error to
+that peer when a local source address and return route are configured. This
+lets Linux perform normal PMTU recovery instead of black-holing an oversized
+flow. The router emits at most one error per source in 100 ms by default,
+refuses errors for multicast, unspecified or ICMP-error traffic, and never
+generates a self-directed error for a locally originated oversize packet.
+
 The manifest digest is an explicit input:
 
 ```sh
@@ -59,6 +70,14 @@ Use the node config in
 [`examples/beta3/relay-b.json`](../examples/beta3/relay-b.json) as the shape for
 the relay. The relay keeps no static route to either leaf; it learns both leaf
 prefixes from MRTA.
+
+The checked-in leaf shapes
+[`node-a.example.json`](../examples/beta3/node-a.example.json) and
+[`node-c.example.json`](../examples/beta3/node-c.example.json) carry normal
+leaf addresses plus separate PMTU-probe addresses. The probe addresses have an
+operator-pinned 1500-byte route to the opposite leaf, while the normal leaf
+addresses remain dynamic. Replace every example node ID, link ID, next hop and
+address before use.
 
 ## Physical run
 
@@ -100,6 +119,27 @@ ping -6 -c 5 "$NODE_C_IPV6"
 Reverse pings, a TCP transfer, an HTTP request and a messaging exchange should
 be run inside the same bounded window.
 
+### PMTU probes
+
+The A-B link is 1500 bytes and the relay's B-C link is 1280 bytes in the
+checked-in shape. With the two leaves running the pinned PMTU-probe routes,
+send one deliberately oversized request from each leaf to the other:
+
+```sh
+# A -> C, then C -> A
+ping -M do -c 1 -s 1253 10.45.0.3
+ping -6 -M do -c 1 -s 1233 fd45::c
+
+ping -M do -c 1 -s 1253 10.45.0.1
+ping -6 -M do -c 1 -s 1233 fd45::a
+```
+
+The first probe in each direction should fail above the 1280-byte relay path,
+while the relay records a bounded ICMPv4 Fragmentation Needed or ICMPv6 Packet
+Too Big response back to the originating PMTU-probe address. A subsequent
+normal-size connection should remain usable. Retain the kernel output, relay
+record and PMTU cache or socket behavior as part of the acceptance evidence.
+
 ## Verify the three records
 
 ```sh
@@ -111,10 +151,12 @@ python tools/verify_mesh_radio_acceptance.py \
   --output /secure/mesh/evidence/acceptance.json
 ```
 
-The verifier correlates both grant/session identities, direct-link packet
-counters, learned prefixes, kernel-installed prefixes, relay forwarding and
-clean closure. It is a local consistency check; it does not independently
-prove that the paths used RF rather than a test adapter.
+The verifier requires three distinct units, IPv4 and IPv6 leaf addresses,
+distinct 1500/1280 link MTUs, dynamic learned prefixes in both directions,
+kernel route MTUs matching the relay path, PMTU errors from each leaf in both
+families, direct-link packet counters, relay forwarding and clean closure. It
+is a local consistency check; it does not independently prove that the paths
+used RF rather than a test adapter.
 
 ## Source-only reproduction before hardware
 
@@ -125,7 +167,8 @@ PYTHONPATH=src:examples python examples/mesh_runtime_loopback.py
 The demo builds a dynamic A-B-C topology, performs IPv4 and IPv6 echo
 request/reply exchanges through B, removes B-C, verifies withdrawal, reconnects
 with new link IDs, verifies route restoration and reports a 1280-byte path MTU
-for both families.
+for both families. The routing controls separately verify bounded ICMPv4 and
+ICMPv6 MTU errors, ingress-link enforcement and per-source rate limiting.
 
 The retained source preflight and exact current hardware audit are in
 [`BETA3_SOURCE_PREFLIGHT.json`](../provenance/BETA3_SOURCE_PREFLIGHT.json).
@@ -137,7 +180,8 @@ The retained source preflight and exact current hardware audit are in
 - TCP, messaging and HTTP through the complete route;
 - physical link loss, route withdrawal, restart and recovery;
 - sustained packet-loss behavior;
-- physical fragmentation/reassembly and ICMP PMTU behavior for mixed-MTU paths;
+- physical ICMP PMTU error delivery, Linux PMTU recovery and TCP MSS behavior
+  for mixed-MTU paths, plus fragmentation/reassembly where required;
 - exact endpoint firmware, attempt debt and teardown records;
 - reproducible release artifacts and an acceptance receipt.
 

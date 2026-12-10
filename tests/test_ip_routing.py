@@ -18,7 +18,9 @@ from meshticulum.routing import (
     RoutedPacket,
     TunPacketAdapter,
     decode_packet,
+    fragmentation_needed,
     ip_packet_info,
+    parse_mtu_error,
 )
 from meshticulum.routing.packet import decrement_hop_limit
 from meshticulum.routing.router import RoutingLink
@@ -115,6 +117,173 @@ def test_router_refuses_packet_above_selected_path_mtu():
     assert result.disposition is PacketDisposition.PACKET_TOO_BIG
     assert result.mtu == 1280
     assert not sent
+
+
+def test_forwarded_ipv4_oversize_returns_fragmentation_needed():
+    routes = RouteTable()
+    routes.add_local("10.44.0.2")
+    routes.add_route("10.10.0.1/32", "from-a", NODE_A, mtu=1500)
+    routes.add_route("10.20.0.0/16", "to-c", NODE_C, mtu=1280)
+    returned = []
+    forwarded = []
+    router = PacketRouter(
+        NODE_B,
+        routes,
+        deliver=lambda packet: None,
+        clock=lambda: 1,
+    )
+    router.add_link(RoutingLink("from-a", NODE_A, returned.append, mtu=1500))
+    router.add_link(RoutingLink("to-c", NODE_C, forwarded.append, mtu=1500))
+    original = ipv4_packet("10.10.0.1", "10.20.0.2", payload=b"x" * 1261)
+    packet = RoutedPacket(b"m" * 16, NODE_A, original)
+
+    result = router.receive("from-a", packet.encode())
+
+    assert result.disposition is PacketDisposition.PACKET_TOO_BIG
+    assert result.mtu == 1280
+    assert not forwarded
+    assert len(returned) == 1
+    error_packet = decode_packet(returned[0])
+    assert error_packet.origin == NODE_B
+    error = parse_mtu_error(error_packet.ip_packet)
+    assert error.version == 4
+    assert error.source == ipaddress.IPv4Address("10.44.0.2")
+    assert error.destination == ipaddress.IPv4Address("10.10.0.1")
+    assert error.mtu == 1280
+    assert error.invoking_packet == original[: len(error.invoking_packet)]
+    assert router.snapshot()["icmp_errors_sent"] == 1
+    assert router.snapshot()["icmp_error_sources"] == {"10.10.0.1": 1}
+
+
+def test_forwarded_ipv6_oversize_returns_bounded_packet_too_big():
+    routes = RouteTable()
+    routes.add_local("fd00::b")
+    routes.add_route("fd00::a/128", "from-a", NODE_A, mtu=1500)
+    routes.add_route("fd00::c/128", "to-c", NODE_C, mtu=1280)
+    returned = []
+    forwarded = []
+    router = PacketRouter(
+        NODE_B,
+        routes,
+        deliver=lambda packet: None,
+        clock=lambda: 1,
+    )
+    router.add_link(RoutingLink("from-a", NODE_A, returned.append, mtu=1500))
+    router.add_link(RoutingLink("to-c", NODE_C, forwarded.append, mtu=1500))
+    original = ipv6_packet("fd00::a", "fd00::c", payload=b"x" * 1241)
+    packet = RoutedPacket(b"v" * 16, NODE_A, original)
+
+    result = router.receive("from-a", packet.encode())
+
+    assert result.disposition is PacketDisposition.PACKET_TOO_BIG
+    assert result.mtu == 1280
+    assert not forwarded
+    assert len(returned) == 1
+    error_packet = decode_packet(returned[0])
+    assert len(error_packet.ip_packet) <= 1280
+    error = parse_mtu_error(error_packet.ip_packet)
+    assert error.version == 6
+    assert error.source == ipaddress.IPv6Address("fd00::b")
+    assert error.destination == ipaddress.IPv6Address("fd00::a")
+    assert error.mtu == 1280
+    assert error.invoking_packet == original[: len(error.invoking_packet)]
+
+
+def test_ingress_packet_above_link_mtu_is_dropped_and_reported():
+    routes = RouteTable()
+    routes.add_local("fd00::b")
+    routes.add_route("fd00::a/128", "from-a", NODE_A, mtu=1280)
+    routes.add_route("fd00::c/128", "to-c", NODE_C, mtu=1500)
+    returned = []
+    forwarded = []
+    router = PacketRouter(
+        NODE_B,
+        routes,
+        deliver=lambda packet: None,
+        clock=lambda: 1,
+    )
+    router.add_link(RoutingLink("from-a", NODE_A, returned.append, mtu=1280))
+    router.add_link(RoutingLink("to-c", NODE_C, forwarded.append, mtu=1500))
+    packet = RoutedPacket(
+        b"i" * 16,
+        NODE_A,
+        ipv6_packet("fd00::a", "fd00::c", payload=b"x" * 1241),
+    )
+
+    result = router.receive("from-a", packet.encode())
+
+    assert result.disposition is PacketDisposition.PACKET_TOO_BIG
+    assert result.mtu == 1280
+    assert not forwarded
+    assert parse_mtu_error(decode_packet(returned[0]).ip_packet).mtu == 1280
+
+
+def test_mtu_errors_are_rate_limited_per_source():
+    now = [1.0]
+    routes = RouteTable()
+    routes.add_local("fd00::b")
+    routes.add_route("fd00::a/128", "from-a", NODE_A, mtu=1280)
+    routes.add_route("fd00::c/128", "to-c", NODE_C, mtu=1280)
+    returned = []
+    router = PacketRouter(
+        NODE_B,
+        routes,
+        deliver=lambda packet: None,
+        clock=lambda: now[0],
+        icmp_error_interval=0.1,
+    )
+    router.add_link(RoutingLink("from-a", NODE_A, returned.append, mtu=1500))
+    router.add_link(RoutingLink("to-c", NODE_C, lambda raw: None, mtu=1500))
+    first = RoutedPacket(
+        b"1" * 16,
+        NODE_A,
+        ipv6_packet("fd00::a", "fd00::c", payload=b"x" * 1241),
+    )
+    second = RoutedPacket(
+        b"2" * 16,
+        NODE_A,
+        ipv6_packet("fd00::a", "fd00::c", payload=b"y" * 1241),
+    )
+    assert router.receive("from-a", first.encode()).disposition is PacketDisposition.PACKET_TOO_BIG
+    now[0] += 0.01
+    assert router.receive("from-a", second.encode()).disposition is PacketDisposition.PACKET_TOO_BIG
+    assert len(returned) == 1
+    assert router.snapshot()["icmp_errors_sent"] == 1
+    assert router.snapshot()["icmp_errors_suppressed"] == 1
+    assert router.snapshot()["icmp_error_sources"] == {"fd00::a": 1}
+
+
+def test_router_does_not_answer_an_oversized_icmp_error_with_another_error():
+    routes = RouteTable()
+    routes.add_local("10.44.0.2")
+    routes.add_route("10.10.0.1/32", "from-a", NODE_A, mtu=1280)
+    routes.add_route("10.20.0.0/16", "to-c", NODE_C, mtu=1280)
+    returned = []
+    router = PacketRouter(
+        NODE_B,
+        routes,
+        deliver=lambda packet: None,
+        clock=lambda: 1,
+    )
+    router.add_link(RoutingLink("from-a", NODE_A, returned.append, mtu=1500))
+    router.add_link(RoutingLink("to-c", NODE_C, lambda raw: None, mtu=1500))
+    invoking = ipv4_packet("10.10.0.1", "10.20.0.2", payload=b"x" * 1400)
+    oversized_error = fragmentation_needed(
+        "10.10.0.1",
+        "10.20.0.2",
+        mtu=1280,
+        invoking_packet=invoking,
+        max_packet_bytes=1500,
+    )
+    assert len(oversized_error) > 1280
+    packet = RoutedPacket(b"e" * 16, NODE_A, oversized_error)
+
+    result = router.receive("from-a", packet.encode())
+
+    assert result.disposition is PacketDisposition.PACKET_TOO_BIG
+    assert not returned
+    assert router.snapshot()["icmp_errors_sent"] == 0
+    assert router.snapshot()["icmp_errors_suppressed"] == 1
 
 
 def test_router_requires_route_mtu_to_fit_link_mtu():

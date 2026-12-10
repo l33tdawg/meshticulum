@@ -15,7 +15,8 @@ learning and Linux TUN integration. The published
 [MFP1 connection fabric](docs/FABRIC.md) remain the direct two-node baseline.
 The beta.3 source candidate now adds a multi-radio relay runtime and
 three-record acceptance verifier for physical A–B–C work, plus MRTA v2
-path-MTU propagation across mixed 1280–1500 byte links. See the
+path-MTU propagation and bounded ICMP MTU errors across mixed 1280–1500 byte
+links. See the
 [beta.3 multi-radio guide](docs/BETA3_MULTI_RADIO.md).
 See the [shipping plan](docs/SHIPPING.md) for the January release critical
 path and [release readiness](docs/RELEASE_READINESS.md) for the published

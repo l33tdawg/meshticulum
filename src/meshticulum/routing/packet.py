@@ -42,6 +42,7 @@ def _checksum(value):
 @dataclass(frozen=True, slots=True)
 class IpPacketInfo:
     version: int
+    source: ipaddress.IPv4Address | ipaddress.IPv6Address
     destination: ipaddress.IPv4Address | ipaddress.IPv6Address
     hop_limit: int
 
@@ -60,6 +61,7 @@ def ip_packet_info(payload):
         require(_checksum(payload[:header_bytes]) == 0, "invalid_ipv4_checksum")
         return IpPacketInfo(
             4,
+            ipaddress.IPv4Address(payload[12:16]),
             ipaddress.IPv4Address(payload[16:20]),
             payload[8],
         )
@@ -69,6 +71,7 @@ def ip_packet_info(payload):
         require(40 + payload_bytes == len(payload), "invalid_ipv6_length")
         return IpPacketInfo(
             6,
+            ipaddress.IPv6Address(payload[8:24]),
             ipaddress.IPv6Address(payload[24:40]),
             payload[7],
         )
