@@ -1,32 +1,35 @@
 {
   "schema": "meshticulum.beta3.source-preflight.v1",
   "status": "source_preflight_passed_physical_multihop_open",
-  "recorded_at": "2026-12-10T07:18:34Z",
+  "recorded_at": "2026-12-10T07:54:40Z",
   "package_version": "1.0.0b3",
-  "source_commit": "6899a555636817f96b0999c6338d8c7bdeafe91a",
+  "source_commit": "14d863234f9848fce4d0bfcd53cf4a00bd396e7a",
   "source_validation": {
     "python": "3.12.15",
-    "pytest_passed": 4862,
+    "pytest_passed": 4868,
     "pytest_skipped": 42,
     "pytest_subtests_passed": 172,
     "focused_routing_acceptance_passed": 31,
     "documentation_links_verified": 718,
+    "packaged_application_loopback_passed": true,
+    "packaged_application_tests_passed": 8,
+    "application_server_failures": 0,
     "loopback_output_sha256": "28512672ef0e4cfdfe9489f471e378416cb2d4a45cf27a486e84b146761eac09"
   },
   "artifact_candidate": {
-    "source_date_epoch": 1796887028,
+    "source_date_epoch": 1796889173,
     "wheel": {
-      "bytes": 389645,
+      "bytes": 395232,
       "name": "meshticulum-1.0.0b3-py3-none-any.whl",
-      "sha256": "d7892a491ce7482e830bda6ed3a5cd8df5f637b8a1f7cf6d1d71e70888226701"
+      "sha256": "a130c991fc2f30450c28c2069a5ee2c5f7076acf8048a7714b88cea011825218"
     },
     "source": {
-      "bytes": 1656096,
+      "bytes": 1664436,
       "name": "meshticulum-1.0.0b3.tar.gz",
-      "sha256": "4a184c06ff37cace41bc03d48b3fdb1aa4e5086c664819cb89effa53f0e9544f"
+      "sha256": "77f92f57448a4c3daa2d2144989ef3947f14fbd89985b5cac0bfd3cebd8e2411"
     },
-    "release_manifest_sha256": "ef33dd8d09fc96f2dae25e732fa4c7d3f410680c666d769c7422d650036c7e64",
-    "checksums_sha256": "893031b7d75585a00cdd81779359fc17c0dd2675b6a735d42a4f020d03b9a68a",
+    "release_manifest_sha256": "76e2e25fe77e99047d86a38ba4e13aa959d12d08ca80938b0965124a9e6def8b",
+    "checksums_sha256": "6612628b28b02f667c4b337aeda737335e99e64f3f0cd5160e55725e871d2679",
     "clean_exports": 2,
     "normalized_wheels_identical": true,
     "normalized_sdists_identical": true,
@@ -35,6 +38,7 @@
     "distribution_version": "1.0.0b3",
     "module_version": "1.0.0b3",
     "routing_and_ping_clis": true,
+    "mesh_application_cli": true,
     "pmtu_error_apis": true,
     "sage_or_lantern_imported": false,
     "publication_authorized": false
@@ -48,10 +52,22 @@
     "icmp_error_loop_refused": true,
     "locally_originated_oversize_fails_closed_without_self_error": true,
     "per_source_acceptance_diagnostics": true,
-    "acceptance_verifier_schema": "meshticulum.mesh-radio-acceptance.v3",
+    "acceptance_verifier_schema": "meshticulum.mesh-radio-acceptance.v4",
     "acceptance_requires_ipv4_and_ipv6": true,
     "acceptance_requires_mixed_1500_1280_path": true,
-    "acceptance_requires_kernel_route_mtu": true
+    "acceptance_requires_kernel_route_mtu": true,
+    "acceptance_requires_bidirectional_application_evidence": true
+  },
+  "application_source_controls": {
+    "tcp_echo_ipv4": true,
+    "tcp_echo_ipv6": true,
+    "http_ipv4": true,
+    "http_ipv6": true,
+    "message_request_reply_ipv4": true,
+    "message_request_reply_ipv6": true,
+    "explicit_source_binding": true,
+    "linux_ping_command": "ping -4/-6 -I",
+    "darwin_bsd_ping_command": "ping/ping6 -S"
   },
   "implemented": [
     "MeshRouteRuntime coordinates packet forwarding and MRTA control across multiple authenticated links",
@@ -62,8 +78,9 @@
     "source route withdrawal and reconnect recovery pass",
     "MRTA v2 carries clamped path MTU across relay hops with v1 read compatibility",
     "oversized forwarded packets produce bounded, rate-limited ICMPv4 and ICMPv6 path-MTU errors",
+    "meshticulum-mesh-app emits bidirectional IPv4/IPv6 TCP, HTTP and nonce-correlated message acceptance evidence",
     "learned and static routes install their selected MTU into Linux",
-    "three-record A/relay/C consistency verifier requires IPv4/IPv6, a mixed 1500/1280 path, PMTU errors and kernel MTUs"
+    "three-record A/relay/C consistency verifier requires IPv4/IPv6, a mixed 1500/1280 path, PMTU errors, kernel MTUs and application evidence"
   ],
   "source_preflight": {
     "ipv4_route": "10.44.0.3/32 via B",
@@ -77,7 +94,7 @@
     "scope": "in-process authenticated link pipelines, not physical RF"
   },
   "hardware_audit": {
-    "recorded_at": "2026-12-10T07:18:34Z",
+    "recorded_at": "2026-12-10T07:54:40Z",
     "unit_a": "reachable at 192.168.51.27 with one ESP32 USB radio",
     "unit_b": "reachable at 192.168.51.96 with one ESP32 USB radio",
     "unit_c": "192.168.51.51 SSH timed out",
