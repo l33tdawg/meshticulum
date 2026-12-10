@@ -6,7 +6,7 @@
 
 A [SAGE Foundation](https://sage-foundation.net/) project, created and maintained by [Dhillon Andrew Kannabhiran (@l33tdawg)](https://github.com/l33tdawg). Part of the broader [SAGE project](https://github.com/l33tdawg/sage/).
 
-**Beta.2 routed-mesh candidate.** See the
+**Beta.2 direct-node routed release.** See the
 [release notes](docs/BETA2_RELEASE_NOTES.md) and
 [IPv4/IPv6 TUN routing guide](docs/BETA2_IP_ROUTING.md) for address and route
 management, kernel ping, authenticated packet forwarding, dynamic route
@@ -20,6 +20,11 @@ path-MTU propagation across mixed 1280–1500 byte links. See the
 See the [shipping plan](docs/SHIPPING.md) for the January release critical
 path and [release readiness](docs/RELEASE_READINESS.md) for the published
 alpha.6 and remaining qualification. [Project website](https://l33tdawg.github.io/meshticulum/) · [Documentation](docs/index.md) · [Roadmap](docs/ROADMAP.md).
+
+Beta.2 is the release to use for a real direct two-radio deployment now. It
+carries ordinary IPv4 and IPv6 over authenticated LoRa through a Linux TUN and
+is physically accepted A↔B in both ping directions. It is not a claim of
+physical A-B-C multi-hop.
 
 [Alpha.6](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2)
 turns the authenticated fast turn-end experiment into a measured public
@@ -86,6 +91,7 @@ without owning a radio or making an RF decision.
 | Try the SDK offline (**Level 0**) | [Testers' Guide](docs/TESTER_GUIDE.md#1-try-it-on-your-computer) | The signed-resource demo and its `Verified public chunk: 287 bytes` result |
 | Try the beta.1 APIs offline (**Level 0**) | [MTP1 application transport](docs/BETA1_TRANSPORT.md) · [MFP1 connection fabric](docs/FABRIC.md) | `python examples/fabric_loopback.py` opens two multiplexed service channels |
 | Deploy two beta.1 message nodes (**Level 4**) | [Beta.1 two-node deployment](docs/BETA1_DEPLOYMENT.md) | An authenticated service fabric and acceptance receipt |
+| Deploy two beta.2 routed-IP nodes (**Level 4**) | [Beta.2 direct deployment](docs/BETA2_DEPLOYMENT.md) | Linux IPv4/IPv6 ping and application traffic through authenticated LoRa |
 | Reproduce the firmware build (**Level 1**) | [Firmware recipe](docs/FIRMWARE_RECIPE.md) | `SOURCE.json`, `BUILD.json` and target output hashes |
 | Install on a spare matching board (**Level 2**) | [Device setup](docs/DEVICE_SETUP.md) | Exact board/image identity, inspection and recovery result |
 | Check app-only update and rollback (**Level 3**) | [Flashing and rollback](docs/FLASHING.md) | Current/backup correspondence and the completed rollback check |
@@ -257,7 +263,7 @@ Earlier LoRa results remain separate: a 30-sample bench recorded about **1.2 kB/
 | --- | --- | --- |
 | Reliable transport | MT05 flow composed with session authentication, bounded credit and queues, ACK/retry behavior, durable replay and attempt journals | Current hardware timing, completed radio transfers and settled worker debt |
 | Connection fabric | Named services, interleaved ordered channels, bounded receive windows, FIN and RESET over one authenticated session | Physical multi-channel and messaging/HTTP acceptance on the exact release |
-| IP routing core (beta.2 development) | Strict IPv4/IPv6 packets, longest-prefix routes, peer-bound next hops, hop-limit forwarding, duplicate and loop refusal, node address/static-route config, bounded route advertisement/withdrawal, ICMP ping topology diagnostics, non-persistent Linux TUN creation, fabric packet framing and A–B–C source tests | Integrated route-control daemon, MTU/recovery and physical multi-hop acceptance |
+| Direct routed IP (published beta.2) | Physical A/B IPv4 and IPv6 kernel routing, dynamically learned prefixes, Linux route installation, TUN boundary, ping diagnostics, TCP/HTTP and clean teardown | Physical three-node A-B-C, sustained loss/restart recovery, fragmentation/PMTUD and field qualification |
 | Radio adapters | Reusable exclusive serial-radio and Linux SX1262 workers; finite public service composition | Coordinated Lantern device runs with bounded disarm and rollback |
 | MCU DATA queue | Opt-in bounded ciphertext queue; one same-firmware LoRa pair improved startup-inclusive goodput by 16.48%, with every physical result settled | Repeated and reversed-order comparisons, loss/disconnect recovery, wider hardware and energy measurements |
 | Public resources | Three Alpha 4 SF5 files reached 3,149–3,192 B/s with independent whole-file verification; two earlier 100 kB files reached 1.95–2.03 kB/s and 250 kB, 500 kB and 1 MB files reached 2.111–2.230 kB/s | Sustained larger-file distribution, recovery, mixed-path coverage, field range and wider qualification |
@@ -314,7 +320,7 @@ A Lantern device service run needs Lantern's separately provisioned finite grant
 | `src/meshticulum/flow` | Accepted bounded reliable-flow and finite-port candidate |
 | `src/meshticulum/transport` | MTP1 messages, request/reply clients and sequential radio sessions |
 | `src/meshticulum/fabric` | MFP1 named services, multiplexed connections, flow control, half-close and reset |
-| `src/meshticulum/routing` | Beta.2 IPv4/IPv6 packet validation, longest-prefix routes, forwarding, address/route config, ICMP ping diagnostics, Linux TUN ownership and fabric packet framing |
+| `src/meshticulum/routing` | Beta.2 direct-deployment IPv4/IPv6 packet validation, longest-prefix routes, forwarding, address/route config, ICMP ping diagnostics, Linux TUN ownership and fabric packet framing |
 | `src/meshticulum/bench` | Authenticated frames, journals, reusable workers and public service composition |
 | `src/meshticulum/ip` | Authenticated TCP prototype, bounded stream budgets and replay state |
 | `src/meshticulum/resources` | Signed public packs, block exchange, verified cache and path policy |

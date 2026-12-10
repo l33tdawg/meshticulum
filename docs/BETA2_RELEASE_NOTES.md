@@ -5,6 +5,12 @@ LoRa links. It is intended for direct two-node deployments now and for
 applications that will grow into routed multi-node fabrics as the remaining
 physical gates close.
 
+**Steve-ready scope:** this release is sufficient for a real direct two-radio
+implementation. Steve can deploy Linux IPv4/IPv6 routing, dynamic learned
+routes, kernel ping, TCP and HTTP over an authenticated LoRa pair now. Use the
+[direct deployment runbook](BETA2_DEPLOYMENT.md). Do not describe beta.2 as a
+proven multi-hop mesh: physical A-B-C forwarding remains open.
+
 ## What is included
 
 - A Linux TUN application boundary with an explicit 1280-1500 byte MTU.
@@ -67,4 +73,5 @@ meshticulum-beta2/bin/python -m pip install \
 ```
 
 See [Beta.2 IP routing](BETA2_IP_ROUTING.md) for address, route, ping, TUN and
-radio-service commands.
+radio-service commands, or follow the [direct deployment runbook](BETA2_DEPLOYMENT.md)
+from installation through acceptance.

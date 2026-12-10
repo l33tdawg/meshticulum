@@ -20,23 +20,31 @@ Before a beta tag:
 5. Validate the MFP1 connection fabric, multiplexed channels, half-close and
    reset on the physical release path.
 
-## Beta.2 IP routing candidate
+## Beta.2 direct routed IP — published
 
-Beta.2 builds on the beta.1 direct link rather than replacing it:
+Beta.2 is the supported direct two-node routed-IP release:
 
-- validate complete IPv4 and IPv6 packets;
-- route by longest IPv4/IPv6 prefix;
-- decrement IP TTL or Hop Limit at every forward;
-- deduplicate packets with a bounded expiring cache;
-- reject same-link forwarding loops and exhausted hop limits;
-- attach ordinary Linux applications through a future TUN adapter;
-- prove three-node A-B-C connectivity with TCP, messaging and HTTP-style
-  traffic;
-- add route withdrawal/recovery, MTU, loss, restart and physical multi-hop
-  acceptance before release.
+- complete IPv4 and IPv6 packets validated and routed by longest prefix;
+- IP TTL or Hop Limit decrement, duplicate suppression and loop refusal;
+- ordinary Linux applications attached through a non-persistent TUN;
+- dynamic MRTA learning, withdrawal and Linux kernel route installation;
+- physical A↔B IPv4 and IPv6 ping, TCP/HTTP and clean endpoint teardown;
+- reproducible wheel, source archive, endpoint records and acceptance receipt.
 
-The initial source routing primitives and multi-hop tests are on the separate
-`codex/beta2-ip-routing` branch. See [Beta.2 IP routing](BETA2_IP_ROUTING.md).
+The [direct deployment runbook](BETA2_DEPLOYMENT.md) is the operator path. The
+published scope is one direct authenticated A-B pair; it is not a proven
+multi-hop mesh.
+
+The next route milestone still requires:
+
+- physical three-node A-B-C forwarding in both directions;
+- TCP, messaging, HTTP and ping through the complete route;
+- sustained loss, restart, route withdrawal and recovery;
+- fragmentation/reassembly, ICMP PMTU behavior and mixed-MTU physical
+  acceptance.
+
+See [Beta.2 IP routing](BETA2_IP_ROUTING.md) for the protocol and remaining
+qualification gates.
 
 Alpha.6 has two independent verified 65,536-byte LoRa results at
 **4,003.905** and **4,059.722 useful B/s** including sender process startup.

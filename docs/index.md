@@ -1,6 +1,6 @@
 # Meshticulum documentation
 
-Meshticulum brings bounded radio transfers, authenticated service boundaries and verified resources into a system intended to span LoRa and IP. The source tree now carries the **beta.2 routed-mesh candidate**, adding IPv4/IPv6 TUN routing and dynamic route controls above the published beta.1 MTP1/MFP1 fabric. The latest published transport artifact is [beta.1](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-beta.1); the latest published performance release remains [alpha.6 r2](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-alpha.6-r2). Start with the [beta.2 IP routing guide](BETA2_IP_ROUTING.md), [beta.1 transport guide](BETA1_TRANSPORT.md) or [connection fabric](FABRIC.md).
+Meshticulum brings bounded radio transfers, authenticated service boundaries and verified resources into a system intended to span LoRa and IP. The published [beta.2 direct-node routed release](https://github.com/l33tdawg/meshticulum/releases/tag/v1.0.0-beta.2) adds IPv4/IPv6 TUN routing and dynamic route controls above the beta.1 MTP1/MFP1 fabric. It is ready for a real two-radio deployment; physical A-B-C multi-hop remains a separate open gate. Start with the [beta.2 direct deployment guide](BETA2_DEPLOYMENT.md), [IP routing guide](BETA2_IP_ROUTING.md), [beta.1 transport guide](BETA1_TRANSPORT.md) or [connection fabric](FABRIC.md).
 
 ## Understand the project
 
@@ -12,6 +12,7 @@ Meshticulum brings bounded radio transfers, authenticated service boundaries and
 | [Beta.1 release notes](BETA1_RELEASE_NOTES.md) | Public-scope summary and installation entry point for the candidate |
 | [Beta.1 publication handoff](BETA1_PUBLICATION.md) | Exact evidence, tag, draft-release and approval sequence |
 | [Beta.2 release notes](BETA2_RELEASE_NOTES.md) | Routed IPv4/IPv6 scope, physical A/B evidence and explicit multi-hop limits |
+| [Beta.2 direct deployment](BETA2_DEPLOYMENT.md) | Build and run the supported two-node Linux TUN deployment |
 | [Repository history](REPOSITORY_HISTORY.md) | Preserved extraction history and the current Meshticulum/Lantern boundary |
 | [Attribution and project family](PROJECT_FAMILY.md) | SAGE Foundation stewardship, the main SAGE repository and the separate Lantern product repository |
 | [Why Meshticulum](WHY.md) | The gap we are trying to close and the priorities drawn from embedded radio meshes and secure networking |
@@ -38,6 +39,7 @@ Start with [installation and the standalone test command](../README.md#install-a
 | [Connection fabric](FABRIC.md) | Build named, multiplexed messaging, RPC and HTTP-style services over a session |
 | [Beta.2 IP routing](BETA2_IP_ROUTING.md) | Route bounded IPv4/IPv6 packets across authenticated point-to-point links |
 | [Beta.3 multi-radio relay](BETA3_MULTI_RADIO.md) | Run one node across multiple independent radio links and prepare physical A-B-C acceptance |
+| [Beta.2 direct deployment](BETA2_DEPLOYMENT.md) | Install two endpoints, configure overlay addresses and verify physical routed-IP acceptance |
 | [Transport provisioning](TRANSPORT_PROVISIONING.md) | Create paired grants, protect the shared secret and revoke a session |
 | [Fabric hardware acceptance](TRANSPORT_ACCEPTANCE.md) | Verify two endpoint records as one physical named-service connection |
 | [Contributing](../CONTRIBUTING.md) | Choose a tester, documentation or offline source contribution and run the review checks |
@@ -50,7 +52,7 @@ Start with [installation and the standalone test command](../README.md#install-a
 | [Lantern's SAGE integration](SAGE_INTEGRATION.md) | Understand the separate owning repository for protected capture, replay and private inbox admission |
 | [Extraction and provenance](EXTRACTION.md) | Trace code to its original snapshot, inspect frozen flow pins or understand package bridges |
 | [Coordinated public pilot](HARDWARE_PILOT.md) | Follow native provisioning, relay provenance, publisher verification and the remaining physical checks |
-| [Release readiness](RELEASE_READINESS.md) | Check beta.1 candidate gates, alpha.6 artifacts and retained qualification |
+| [Release readiness](RELEASE_READINESS.md) | Check the historical beta.1 gates, alpha.6 artifacts and retained qualification |
 | [Third-party inventory](THIRD_PARTY.md) | Identify runtime and firmware dependencies and outstanding redistribution requirements |
 | [Repository instructions](../AGENTS.md) | Change transport or integration behavior while preserving its contracts and writer ownership |
 | [Frozen flow history](../src/meshticulum/flow/README.md) | Inspect the accepted candidate's revisions, invariants and historical source controls |
